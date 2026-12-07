@@ -52,6 +52,10 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-07 == mySeat v6.95.1 == amadeushi - http://github.com/amadeushi/myseat
+
+ * Behoben (Reiter Feedback): Namen mit Umlauten erschienen als "M&uuml;ller" bzw. "M&amp;uuml;ller". Die Reservierungsformulare speichern Namen HTML-codiert, das Feedback uebernahm den Wert unveraendert und die Seite maskierte ihn ein zweites Mal. web/content/feedback.page.php macht die Codierung vor der Ausgabe einmal rueckgaengig und maskiert dann; das gilt auch fuer die 30 bestehenden Eintraege (von 2131), die Daten bleiben unveraendert. Die Mails waren nicht betroffen (bm_clean). Kommentare und Antworten enthalten keine solchen Codes.
+
 2026-12-07 == mySeat v6.95.0 == amadeushi - http://github.com/amadeushi/myseat
 
  * Neu (Statistik > Lieferdienst-Auswertung, ?p=3&v=delivery): Live-Auswertung des Lieferdienstes fuer einen frei waehlbaren Zeitraum (7/30/90 Tage, dieses Jahr, alles oder von-bis), je nach Wunsch nur abgeschlossene oder alle gueltigen Bestellungen, gefiltert nach Art (Lieferung/Abholung) und Kanal (Lieferando, Eigener Shop, Uber Eats, Telefon ...). Zeigt Kennzahlen (Bestellungen, Umsatz, Durchschnitt, staerkster Wochentag und Stunde), die Kanaele im Vergleich, Bestellungen nach Wochentag, nach Tageszeit und als Wochentag-Uhrzeit-Matrix, den Verlauf je Tag (ab 93 Tagen je Woche) sowie eine Heatmap der Lieferadressen (Felder von 250 m, mit Liefergebieten) mit Tabellen je Liefergebiet und Postleitzahl. Neu: web/ajax/shop_stats.php (nur lesend, Recht Page-Statistic, liefert nur Zaehlwerte, keine Namen, Telefonnummern oder Adressen), web/content/statistic_delivery.page.php, web/js/shop_stats.js, web/css/shop_stats.css; main_page.php (case 3) und statistic.page.php (Reiter) verweisen darauf. Art und Kanal wechseln ohne neue Abfrage. Massgeblich ist der Zeitpunkt des Bestelleingangs (bei Lieferando-Importen der Zeitpunkt auf dem Beleg, sonst der Import).

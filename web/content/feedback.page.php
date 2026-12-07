@@ -67,7 +67,7 @@ function fb_stars_html($n, $size = 18) {
 			<div class="fb-item">
 				<div class="fb-item-head">
 					<div>
-						<strong class="fb-item-name"><?php echo htmlspecialchars($r['guest_name']); ?></strong>
+						<strong class="fb-item-name"><?php echo htmlspecialchars(html_entity_decode((string)$r['guest_name'], ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8'); /* the booking forms store names HTML-escaped (M&uuml;ller): undo that once, then escape for output */ ?></strong>
 						<span class="fb-item-date"><?php echo _feedback_from.' '.date($general['dateformat'], strtotime($r['visit_date'])); ?><?php echo (isset($r['kind']) && $r['kind'] === 'delivery') ? ' · Bestellung (Lieferung)' : ((isset($r['kind']) && $r['kind'] === 'pickup') ? ' · Bestellung (Abholung)' : ''); ?></span>
 					</div>
 					<div class="fb-stars-row"><?php echo fb_stars_html($r['rating_overall'], 20); ?></div>
