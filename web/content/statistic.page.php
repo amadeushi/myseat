@@ -103,6 +103,11 @@ $labelpie = array();
 					<?php echo _back;?>
 				</a>
 			<li/>
+			<li>
+				<a href="?p=3&v=delivery" class="button_dark">
+					Lieferdienst-Auswertung
+				</a>
+			</li>
 		</ul>
 		<!-- End 2nd level tab -->
 		

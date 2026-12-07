@@ -1,0 +1,52 @@
+/* Statistik > Lieferdienst (web/content/statistic_delivery.page.php, web/js/shop_stats.js). Works on the light and the dark theme: only translucent tints and currentColor. */
+.sd-page { max-width: 1280px; }
+.sd-controls { margin-bottom: 18px; }
+.sd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+.sd-label { font-weight: 600; min-width: 62px; }
+.sd-date { display: inline-flex; align-items: center; gap: 6px; }
+.sd-date input, .sd-date select { font: inherit; padding: 6px 8px; min-height: 36px; }
+#sd-body[aria-busy="true"] { opacity: .55; transition: opacity .15s; }
+
+.sd-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.sd-kpi { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 10px; background: rgba(127, 127, 127, .10); }
+.sd-kpi-label { font-size: 12px; opacity: .75; text-transform: uppercase; letter-spacing: .04em; }
+.sd-kpi-value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sd-kpi-sub { font-size: 12px; opacity: .7; }
+
+.sd-card { margin-bottom: 18px; padding: 14px 16px; border-radius: 10px; background: rgba(127, 127, 127, .07); }
+.sd-card h4 { margin: 0 0 10px; font-size: 16px; }
+.sd-card h5 { margin: 14px 0 6px; font-size: 14px; }
+.sd-card h5:first-child { margin-top: 0; }
+.sd-hint { margin: -4px 0 10px; font-size: 13px; opacity: .75; }
+.sd-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 18px; }
+
+.sd-bar { display: grid; grid-template-columns: 110px minmax(60px, 1fr) minmax(130px, auto); align-items: center; gap: 10px; padding: 3px 0; }
+.sd-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-bar-track { height: 14px; border-radius: 7px; background: rgba(127, 127, 127, .18); overflow: hidden; }
+.sd-bar-fill { display: block; height: 100%; border-radius: 7px; background: #bd0026; min-width: 2px; }
+.sd-bar.is-on .sd-bar-label { font-weight: 700; }
+.sd-bar-val { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.sd-scroll { overflow-x: auto; }
+.sd-matrix { border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
+.sd-matrix th { font-weight: 600; font-size: 12px; padding: 2px 4px; text-align: center; }
+.sd-matrix td { min-width: 30px; height: 30px; text-align: center; font-size: 12px; border-radius: 4px; background: rgba(127, 127, 127, .10); }
+
+.sd-cols { display: flex; align-items: stretch; gap: 3px; height: 180px; min-width: min-content; padding-top: 4px; }
+.sd-col { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 26px; flex: 0 0 26px; }
+.sd-col-bar { display: block; width: 100%; min-height: 1px; border-radius: 3px 3px 0 0; background: #bd0026; }
+.sd-col-n { font-size: 10px; line-height: 14px; font-variant-numeric: tabular-nums; }
+.sd-col-l { font-size: 9px; line-height: 14px; writing-mode: vertical-rl; transform: rotate(180deg); height: 34px; opacity: .7; white-space: nowrap; }
+
+.sd-maprow { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 16px; }
+.sd-map { height: 520px; border-radius: 8px; overflow: hidden; background: rgba(127, 127, 127, .12); }
+.sd-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sd-table td { padding: 4px 6px; border-bottom: 1px solid rgba(127, 127, 127, .2); font-size: 13px; }
+.sd-table td.r { text-align: right; white-space: nowrap; }
+
+@media (max-width: 900px) {
+	.sd-maprow { grid-template-columns: 1fr; }
+	.sd-map { height: 380px; }
+	.sd-bar { grid-template-columns: 90px minmax(40px, 1fr); }
+	.sd-bar-val { grid-column: 1 / -1; text-align: left; }
+}
