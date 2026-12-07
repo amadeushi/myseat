@@ -23,7 +23,7 @@ This file is part of mySeat.
 /** Login **/
 // ** set configuration
 	//Software version - http://github.com/apmuthu/myseat
-	$sw_version = 'v6.95.1';
+	$sw_version = 'v6.96.0';
 	
 	include('../config/config.general.php');
 	
@@ -124,11 +124,13 @@ echo "<body>";
 		case '3':
 			// statistic
 			if ( current_user_can( 'Page-Statistic' ) ){
-				// v=delivery: live evaluation of the delivery service for a chosen period; otherwise the reservation statistics
+				// v=delivery: live evaluation of the delivery service; v=classic: the old monthly reservation statistics; otherwise the live reservation evaluation
 				if ( isset($_GET['v']) && $_GET['v'] === 'delivery' ){
 					include('content/statistic_delivery.page.php');
-				}else{
+				}elseif ( isset($_GET['v']) && $_GET['v'] === 'classic' ){
 					include('content/statistic.page.php');
+				}else{
+					include('content/statistic_res.page.php');
 				}
 			}else{
 				redeclare_access();

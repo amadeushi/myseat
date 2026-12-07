@@ -11,7 +11,7 @@ $sd_from = date('Y-m-d', strtotime('-29 days'));
 	<div class="orders-bar">
 		<h3>Lieferdienst-Auswertung</h3>
 		<span class="orders-spacer"></span>
-		<a class="orders-kitchen" href="main_page.php?p=3">Reservierungs-Statistik</a>
+		<a class="orders-kitchen" href="main_page.php?p=3">Reservierungs-Auswertung</a>
 	</div>
 
 	<div class="sd-controls">

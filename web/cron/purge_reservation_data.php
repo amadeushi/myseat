@@ -32,6 +32,7 @@ if (!$is_cli && (!isset($_GET['key']) || $_GET['key'] !== $cron_key || $cron_key
 require __DIR__.'/../classes/mysql_compat.php';
 require __DIR__.'/../classes/connect.db.php';
 require __DIR__.'/../classes/feedback.class.php'; // fb_db()/fb_t()/fb_rows()/fb_exec() helpers
+require __DIR__.'/../classes/guest_stats.class.php'; // pseudonymous regular-guest keys for the statistics
 
 $link = fb_db();
 $tz_row = mysqli_fetch_assoc(mysqli_query($link, "SELECT timezone, reservation_retention_days FROM `".$dbTables->settings."` LIMIT 1"));
@@ -47,6 +48,9 @@ foreach ($due as $row) { $ids[] = (int)$row['reservation_id']; }
 
 $sms_deleted = 0;
 $group_orders_scrubbed = 0;
+$stats_counted = 0;
+$stats_pruned = 0;
+$ids_list = $ids ? implode(',', array_map('intval', $ids)) : '0';
 
 if ($ids) {
 	$placeholders = implode(',', array_fill(0, count($ids), '?'));
@@ -58,14 +62,21 @@ if ($ids) {
 	$st = fb_exec("UPDATE ".fb_t('tp_group_orders')." SET organizer_email = '' WHERE organizer_email <> '' AND reservation_id IN ($placeholders)", $types, $ids);
 	if ($st) { $group_orders_scrubbed = mysqli_stmt_affected_rows($st); mysqli_stmt_close($st); }
 
+	// statistics: keep the number of the visit (1st, 2nd ...) and the class of the referer before the data that identifies the guest is wiped
+	// (web/classes/guest_stats.class.php). A failure here must never keep personal data: the wipe below runs in any case.
+	try { $stats_counted = gs_snapshot($ids); } catch (Throwable $e) { $stats_counted = -1; }
+
 	mysqli_query($link, "UPDATE `".$dbTables->reservations."` SET
 		reservation_guest_name = '', reservation_guest_email = '', reservation_guest_phone = '',
 		reservation_guest_adress = '', reservation_guest_city = '', reservation_notes = '',
 		reservation_ip = '', reservation_referer = ''
-		WHERE reservation_date < DATE_SUB(CURDATE(), INTERVAL ".(int)$retention_days." DAY)
+		WHERE reservation_id IN ($ids_list)
 		AND reservation_guest_name <> ''");
 }
+// the pseudonymous guest keys of the statistics expire GS_RETENTION_MONTHS months after the last visit
+try { $stats_pruned = gs_prune(); } catch (Throwable $e) { $stats_pruned = -1; }
 
 $msg = 'mySeat purge cron: '.count($ids).' reservations anonymized (retention '.$retention_days.' days), '
-	.$sms_deleted.' SMS log rows deleted, '.$group_orders_scrubbed." group-order emails scrubbed.\n";
+	.$sms_deleted.' SMS log rows deleted, '.$group_orders_scrubbed.' group-order emails scrubbed, '
+	.$stats_counted.' visits counted for the statistics, '.$stats_pruned.' expired guest keys deleted.'."\n";
 if ($is_cli) { echo $msg; } else { header('Content-Type: text/plain'); echo $msg; }

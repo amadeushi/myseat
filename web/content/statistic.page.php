@@ -104,6 +104,11 @@ $labelpie = array();
 				</a>
 			<li/>
 			<li>
+				<a href="?p=3" class="button_dark">
+					Reservierungs-Auswertung
+				</a>
+			</li>
+			<li>
 				<a href="?p=3&v=delivery" class="button_dark">
 					Lieferdienst-Auswertung
 				</a>
