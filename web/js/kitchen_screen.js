@@ -84,21 +84,21 @@
 		var m = Math.floor((o.out_ts - Date.now() / 1000) / 60);
 		return { cls: m < 0 ? ' is-over' : (m <= SOON_MIN ? ' is-soon' : ''), text: m < 0 ? '\u2212' + (-m) + ' Min' : (m === 0 ? 'jetzt' : 'in ' + m + ' Min') };
 	}
-	// an order with a promised time (wish time of the guest, or the time Lieferando confirmed) is late only when the food has to leave the kitchen and does not;
-	// for the others (as soon as possible) it is late when it has been waiting in the kitchen for 20 minutes
-	function promised(o) { return o.scheduled !== '' || o.source === 'lieferando'; }
+	// an order with a promised time (every pickup: the guest was told a time; a wish time; the time Lieferando confirmed) is late only when that time has passed;
+	// a delivery "as soon as possible" is late when it has been waiting in the kitchen for 20 minutes
+	function promised(o) { return o.type !== 'delivery' || o.scheduled !== '' || o.source === 'lieferando'; }
 	function isLate(o) { return promised(o) ? (Date.now() / 1000 > o.out_ts) : (Date.now() / 1000 - o.accepted_ts) / 60 >= LATE_AFTER_MIN; }
 	// the same time block on every card, deliveries and pickups, in the same place and the same height, so the eye finds the one time that counts at once: "Raus bis" (delivery: when the food has
-	// to leave the kitchen) or "Abholung um" (pickup: when the guest comes), big, with the minutes left. Above it the tag "Sofort" (no time given) or "Verspätet", and for a delivery the time at
-	// the guest as a small line; the minutes show a minus sign when the time has passed (the text is short on purpose, it must never wrap)
+	// to leave the kitchen) or "Abholung um" (pickup: when the guest comes), big, with the minutes left. Above it the tag "Sofort" (no time wanted), "Wunschzeit" (pickup) or "Verspätet", and as a
+	// small line the time at the guest (delivery) or the time before a move (pickup); the minutes show a minus sign when the time has passed (the text is short on purpose, it must never wrap)
 	function timeBlock(o) {
 		var s = outState(o), pickup = o.type !== 'delivery', platform = o.source === 'lieferando' || o.source === 'uber_eats', late = isLate(o);
-		var tag = late ? '<span class="ks-tag is-late">Verspätet</span>' : ((o.asap && o.source !== 'lieferando') ? '<span class="ks-tag">Sofort</span>' : '');
-		var guest = pickup ? '' : '<span class="ks-tg">' + (o.scheduled && !platform ? 'Wunschzeit' : 'Lieferung') + ' ' + esc(o.scheduled ? o.scheduled : o.due) + '</span>';
-		// "Sofort" (no time wanted): nothing to wait for, so the times shrink to small lines and the word itself is the big thing
-		var asap = !!(o.asap && o.source !== 'lieferando');
+		var tag = late ? '<span class="ks-tag is-late">Verspätet</span>' : ((o.asap && o.source !== 'lieferando') ? '<span class="ks-tag">Sofort</span>' : (pickup && o.scheduled && !platform ? '<span class="ks-tag">Wunschzeit</span>' : ''));
+		var guest = pickup ? (o.moved ? '<span class="ks-tg">vorher ' + esc(o.moved) + '</span>' : '') : '<span class="ks-tg">' + (o.scheduled && !platform ? 'Wunschzeit' : 'Lieferung') + ' ' + esc(o.scheduled ? o.scheduled : o.due) + '</span>';
+		// a delivery "Sofort" (no time wanted): nothing to wait for, so the times shrink to small lines and the word itself is the big thing. A pickup always shows its time big.
+		var asap = !!(!pickup && o.asap && o.source !== 'lieferando');
 		if (asap) {
-			var small = (pickup ? 'Abholung' : 'Raus') + ' ' + (pickup ? 'um' : 'bis') + ' ' + esc(o.out);
+			var small = 'Raus bis ' + esc(o.out);
 			return '<div class="ks-out is-asap" data-out="' + o.out_ts + '"><div class="ks-t0">' + (late ? '<span class="ks-tag is-late">Verspätet</span>' : '') + guest + '</div>' +
 				'<div class="ks-t1"><span class="ks-tl">' + small + '</span><small>' + s.text + '</small></div><b>Sofort</b></div>';
 		}
@@ -250,7 +250,7 @@
 	var CHEV_R = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 	function chip(o, pg) {
 		var st = outState(o);
-		var sub = st.cls === ' is-over' ? 'überfällig' : 'raus ' + (o.out || o.due);
+		var sub = st.cls === ' is-over' ? 'überfällig' : (o.type === 'delivery' ? 'raus ' : 'Abholung ') + (o.out || o.due);
 		return '<button type="button" class="ks-chip' + (o.tour ? ' tr-' + o.tour : '') + (o.asap ? ' is-asap' : '') + (st.cls === ' is-over' ? ' is-over' : (st.cls === ' is-soon' ? ' is-soon' : '')) + (unseen[o.id] ? ' is-new' : '') + '" data-goto="' + pg + '" aria-label="Bestellung ' + o.day_no + ' auf Seite ' + (pg + 1) + (o.asap ? ', sofort' : '') + (o.tour ? ', Tour ' + o.tour : '') + ', ' + sub + '">' +
 			(o.tour ? '<span class="ks-cm" aria-hidden="true">' + esc(o.tour) + '</span>' : '') + '<b>#' + o.day_no + '</b>' + (o.asap ? '<span>Sofort</span>' : '') + '<small>' + esc(sub) + '</small></button>';
 	}

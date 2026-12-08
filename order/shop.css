@@ -363,6 +363,7 @@
 .co-radio:has(input:checked) { border-color: var(--gold); background: rgba(201, 162, 89, 0.08); }
 .co-radio input { width: 20px; height: 20px; accent-color: var(--gold); margin: 2px 0 0; flex: none; }
 .co-radio small { display: block; color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+.co-quick-time { display: inline-block; min-height: 44px; padding: 0 4px; margin-left: 6px; border: 0; background: none; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }
 .co-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 8px; }
 .co-tip { margin-top: 16px; }
 .co-tip > span { font-size: 14px; color: var(--text-muted); display: block; margin-bottom: 8px; }
@@ -480,6 +481,9 @@
 .st-eta > span:last-child { margin-left: 8px; }
 .st-eta strong { font-family: var(--font-display); font-weight: 500; font-size: 52px; line-height: 1; color: var(--gold-strong); font-variant-numeric: lining-nums tabular-nums; }
 .shop-shell .st-late { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--gold-strong); font-size: 14px; }
+.st-eta[hidden], .shop-shell .st-late[hidden] { display: none; }
+.st-eta.is-ready strong { display: block; font-size: 32px; line-height: 1.15; }
+.st-eta.is-ready > span:last-child { margin-left: 0; }
 .shop-shell .st-hint { margin-top: 14px; color: var(--text-muted); font-size: 13px; }
 .shop-shell .st-again { margin-top: 20px; }
 .st-again a { display: inline-flex; width: auto; padding: 0 28px; text-decoration: none; }

@@ -59,10 +59,14 @@ function shop_slip_escpos($o, $items, $full) {
 	$put('#'.(int)$o['day_no'], 2, true);
 	$put($delivery ? 'LIEFERUNG' : 'ABHOLUNG', 1, true);
 	$platform = isset($o['source']) && in_array($o['source'], array('lieferando', 'uber_eats'), true);
-	if (!$o['scheduled_at'] && !$platform) {
-		// as soon as possible: nothing to wait for, so the word is the big line and the time only a small one
+	if (!$delivery && !$platform) {
+		// a pickup: the time is always the big line, it is what the guest was told
+		$put('um '.substr($due, 11, 5), 2, true);
+		$put($o['scheduled_at'] ? 'Wunschzeit' : 'so schnell wie möglich', 1, true);
+	} elseif (!$o['scheduled_at'] && !$platform) {
+		// a delivery as soon as possible: nothing to wait for, so the word is the big line and the time only a small one
 		$put('SOFORT', 2, true);
-		$put(($delivery ? 'Lieferung ca. ' : 'Abholung ca. ').substr($due, 11, 5), 1, true);
+		$put('Lieferung ca. '.substr($due, 11, 5), 1, true);
 	} else {
 		$put(($o['scheduled_at'] ? 'geplant ' : '').substr($due, 11, 5), 2, true);
 	}

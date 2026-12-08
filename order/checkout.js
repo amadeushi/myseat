@@ -34,7 +34,7 @@
 	function renderQuick() {
 		var f = form.elements, addr = [f.street.value.trim(), (f.zip.value.trim() + ' ' + f.city.value.trim()).trim()].filter(Boolean).join(', ');
 		var rows = [[S.mode === 'delivery' ? 'Lieferung an' : 'Abholung', S.mode === 'delivery' ? addr : 'bei uns'], ['Wann', 'so schnell wie möglich'], ['Für', f.name.value.trim() + ' · ' + f.phone.value.trim()], ['Bezahlung', (S.payLabels && S.payLabels[S.pay]) || '']];
-		$('#co-quick-list').innerHTML = rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('');
+		$('#co-quick-list').innerHTML = rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + (r[0] === 'Wann' ? ' <button type="button" class="co-quick-time" id="co-quick-time">Uhrzeit wählen</button>' : '') + '</dd></div>'; }).join('');
 		var qn = $('#co-quick-note'); if (qn && document.activeElement !== qn) { qn.value = f.note.value; }
 	}
 	function quickEval() {
@@ -411,6 +411,7 @@
 			}
 			if (!r.asap && !r.days.length) { h = '<p class="co-zone bad">' + (r.paused ? (S.mode === 'delivery' ? 'Die Lieferung' : 'Die Abholung') + ' ist gerade pausiert' + (r.paused_until ? ' bis etwa ' + r.paused_until + ' Uhr' : '') + '. Schau gleich noch einmal vorbei.' : 'Zurzeit kannst du leider nicht bestellen. Schau später wieder vorbei.') + '</p>'; }
 			$('#co-when').innerHTML = h;
+			var dayEl = $('select[name=day]'); if (dayEl && S.pickDay && r.days.some(function (d) { return d.date === S.pickDay; })) { dayEl.value = S.pickDay; }
 			fillTimes();
 			updateSubmit();
 		}).catch(slotsFailed);
@@ -418,7 +419,13 @@
 	function fillTimes() {
 		var day = $('select[name=day]'), time = $('select[name=time]'); if (!day || !time || !S.slots) { return; }
 		var d = S.slots.days.filter(function (x) { return x.date === day.value; })[0];
-		time.innerHTML = d ? d.slots.map(function (t) { return '<option value="' + t + '">' + t + ' Uhr</option>'; }).join('') : '';
+		var keep = d && S.pickTime && d.slots.indexOf(S.pickTime) >= 0 ? S.pickTime : '';
+		time.innerHTML = d ? '<option value="">Uhrzeit wählen</option>' + d.slots.map(function (t) { return '<option value="' + t + '"' + (t === keep ? ' selected' : '') + '>' + t + ' Uhr</option>'; }).join('') : '';
+	}
+	// touching a day or time means "I want this time": the radio follows, or the order would silently go out as "as soon as possible"
+	function wishChosen() {
+		var r = $('input[name=whenmode][value=slot]'); if (r) { r.checked = true; }
+		S.when = 'slot'; S.whenTouched = true;
 	}
 	function renderPay() {
 		if (!S.info) { updateSubmit(); return; }
@@ -502,12 +509,13 @@
 	(function () { var t = $('#co-w3w-toggle'), b = $('#co-w3w-box'); if (t && b) { t.addEventListener('click', function () { b.hidden = false; $('#co-w3w').focus(); }); } })();
 	form.addEventListener('change', function (ev) {
 		var t = ev.target;
-		if (t.name === 'whenmode') { S.when = t.value === 'asap' ? 'asap' : 'slot'; S.whenTouched = true; updateSubmit(); }
-		if (t.name === 'day') { fillTimes(); updateSubmit(); }
-		if (t.name === 'time') { updateSubmit(); }
+		if (t.name === 'whenmode') { S.when = t.value === 'asap' ? 'asap' : 'slot'; S.whenTouched = true; if (S.when === 'asap') { S.pickTime = ''; fillTimes(); } updateSubmit(); }
+		if (t.name === 'day') { S.pickDay = t.value; fillTimes(); wishChosen(); updateSubmit(); }
+		if (t.name === 'time') { S.pickTime = t.value; wishChosen(); updateSubmit(); }
 		if (t.name === 'pay') { S.pay = t.value; updateSubmit(); }
 	});
 	document.addEventListener('click', function (ev) {
+		if (ev.target.closest('#co-quick-time')) { quickOff(); var ws = $('#sec-when'); if (ws) { ws.scrollIntoView({ block: 'start' }); var wr = $('input[name=whenmode][value=slot]'); if (wr) { wr.focus(); } } return; }
 		if (ev.target.closest('#co-quick-edit')) { quickOff(); var ms = $('#co-modesec'); if (ms) { ms.scrollIntoView({ block: 'start' }); } return; }
 		if (ev.target.closest('#co-modeedit')) { ev.preventDefault(); if (S.quick === true || document.body.classList.contains('co-quick-on')) { quickOff(); } var mb = $('.mode-btn'); if (mb) { mb.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); mb.focus(); } return; }
 		if (ev.target.closest('#co-coupon-toggle')) { var bx = $('#co-coupon-box'); bx.hidden = !bx.hidden; if (!bx.hidden) { $('#co-coupon-in').focus(); } $('#co-coupon-toggle').setAttribute('aria-expanded', bx.hidden ? 'false' : 'true'); return; }

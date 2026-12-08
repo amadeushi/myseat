@@ -14,9 +14,19 @@ if ($order) {
 	$order = shop_mollie_sync($order); // the guest may be back from Mollie before the webhook arrived
 	$order = shop_order((int)$order['id']);
 }
+// the time the guest sees: the promise, or the forecast of what really happens (web/classes/shop_forecast.class.php)
+require_once __DIR__.'/../web/classes/shop_forecast.class.php';
+$view = null; $moved = false;
+if ($order) {
+	$order = shop_forecast_refresh($order);
+	$moved = (bool)fb_row("SELECT id FROM ".fb_t('tp_shop_order_log')." WHERE order_id = ? AND event = 'due' LIMIT 1", 'i', array((int)$order['id']));
+	$view = shop_forecast_view($order, $moved);
+}
 if (isset($_GET['json'])) {
+	require_once __DIR__.'/../web/classes/shop_pickup_time.class.php'; shop_mail_tick(); // the open status page also sends a receipt that has waited too long
 	header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
-	echo json_encode($order ? array('ok' => true, 'status' => $order['status'], 'payment' => $order['payment_status'], 'driver' => shop_driver_position($order), 'here' => (int)($order['status'] === 'delivering' && !empty($order['driver_here_at']))) : array('ok' => false));
+	echo json_encode($order ? array('ok' => true, 'status' => $order['status'], 'payment' => $order['payment_status'], 'due' => (string)($order['scheduled_at'] ?: $order['eta_at']), 'driver' => shop_driver_position($order), 'here' => (int)($order['status'] === 'delivering' && !empty($order['driver_here_at'])),
+		'eta' => $view['ts'] ? date('H:i', $view['ts']) : '', 'eta_label' => $view['label'], 'late' => (int)$view['late']) : array('ok' => false));
 	exit;
 }
 $phone = !empty($settings['mailPhone']) ? $settings['mailPhone'] : '';
@@ -67,13 +77,12 @@ $delivery = $order && $order['type'] === 'delivery';
 		$stepRank = $delivery ? array('new' => 1, 'accepted' => 2, 'preparing' => 3, 'ready' => 4, 'delivering' => 5, 'done' => 6) : array('new' => 1, 'accepted' => 2, 'preparing' => 3, 'ready' => 4, 'done' => 5);
 		$cur = isset($rank[$st]) ? $rank[$st] : 0;
 		$items = shop_order_items((int)$order['id']);
-		$eta = $order['scheduled_at'] ? strtotime($order['scheduled_at']) : ($order['eta_at'] ? strtotime($order['eta_at']) : 0); // a wish time always stands as the guest chose it
 	?>
 		<?php if (!in_array($st, array('failed', 'cancelled'), true)): ?><img class="st-zeus-head" src="zeus_badge.png" alt="" width="72" height="64"/><?php endif; ?>
 		<h1 class="st-title<?php echo in_array($st, array('failed', 'cancelled'), true) ? ' is-danger' : ($st === 'done' ? ' is-success' : ''); ?>"><?php echo shop_h($titles[$st]); ?></h1>
 		<p class="st-lead">
 			<?php if ($st === 'pending'): ?>Deine Bestellung geht erst an die Küche, wenn die Zahlung angekommen ist.
-			<?php elseif ($st === 'cancelled'): ?>Wenn du damit nicht gerechnet hast, ruf uns bitte an<?php echo $tel !== '' ? ': '.$tel : ''; ?>.
+			<?php elseif ($st === 'cancelled'): ?><?php if ($order['payment_method'] === 'mollie' && $order['payment_status'] === 'paid'): ?>Dein Geld erstatten wir dir, auf demselben Weg, auf dem du bezahlt hast. <?php endif; ?>Wenn du damit nicht gerechnet hast, ruf uns bitte an<?php echo $tel !== '' ? ': '.$tel : ''; ?>.
 			<?php elseif ($st === 'failed'): ?>Dein Fahrer konnte die Lieferung leider nicht abschließen. Bitte ruf uns an<?php echo $tel !== '' ? ': '.$tel : ''; ?>.
 			<?php elseif ($st === 'done'): ?>Vielen Dank für deine Bestellung.
 			<?php endif; ?>
@@ -86,7 +95,6 @@ $delivery = $order && $order['type'] === 'delivery';
 				'ready' => $delivery ? 'Alles ist verpackt, der Fahrer holt es gleich ab.' : 'Alles ist frisch und warm für dich bereit.',
 				'delivering' => 'Gleich klingelt es bei dir.',
 			);
-			$late = ($eta && time() > $eta + 300 && !in_array($st, array('pending', 'done', 'cancelled', 'failed', 'ready'), true));
 		?>
 		<?php if (isset($sub[$st])): ?><p class="st-sub"><?php echo shop_h($sub[$st]); ?></p><?php endif; ?>
 		<?php if ($delivery && $st === 'delivering' && !empty($order['driver_here_at'])): $hd = shop_issue_driver($order); ?>
@@ -96,13 +104,15 @@ $delivery = $order && $order['type'] === 'delivery';
 			<?php if ($hd && $hd['phone'] !== ''): ?><a class="cart-go" href="tel:<?php echo shop_h(preg_replace('/[^\d+]/', '', $hd['phone'])); ?>"><span><?php echo shop_h($hd['name'] !== '' ? $hd['name'].' anrufen' : 'Fahrer anrufen'); ?></span></a><?php endif; ?>
 		</div>
 		<?php endif; ?>
-		<?php if ($eta && !in_array($st, array('pending', 'done', 'cancelled', 'failed'), true)): ?>
-		<div class="st-eta" aria-label="Voraussichtliche Zeit">
-			<span><?php echo $delivery ? ($order['scheduled_at'] ? 'Lieferung um' : 'Voraussichtlich bei dir um') : ($order['scheduled_at'] ? 'Abholung um' : 'Abholbereit gegen'); ?></span>
-			<strong><?php echo shop_h(date('H:i', $eta)); ?></strong><span>Uhr</span>
+		<?php if ($view['ready']): ?>
+		<div class="st-eta is-ready"><span>Steht bereit</span><strong>Du kannst kommen</strong></div>
+		<?php elseif (!in_array($st, array('pending', 'done', 'cancelled', 'failed'), true)): ?>
+		<div class="st-eta" id="st-eta" aria-live="polite" aria-atomic="true"<?php echo $view['ts'] ? '' : ' hidden'; ?>>
+			<span id="st-eta-label"><?php echo shop_h($view['label']); ?></span>
+			<strong id="st-eta-time"><?php echo $view['ts'] ? shop_h(date('H:i', $view['ts'])) : ''; ?></strong><span>Uhr</span>
 		</div>
+		<p class="st-late" id="st-late"<?php echo $view['late'] ? '' : ' hidden'; ?>>Es dauert etwas länger als geplant, danke für deine Geduld. Wir sind dran<?php echo $tel !== '' ? '. Bei Fragen erreichst du uns unter '.$tel : ''; ?>.</p>
 		<?php endif; ?>
-		<?php if ($late): ?><p class="st-late">Es dauert etwas länger als geplant, danke für deine Geduld. Wir sind dran<?php echo $tel !== '' ? '. Bei Fragen erreichst du uns unter '.$tel : ''; ?>.</p><?php endif; ?>
 		<span class="st-num">Bestellung <?php echo shop_h($order['number']); ?></span>
 
 		<?php
@@ -360,11 +370,18 @@ $delivery = $order && $order['type'] === 'delivery';
 		<?php include __DIR__.'/../api/legal_footer.php'; ?>
 		<script>
 		(function () {
-			var t = <?php echo json_encode($token); ?>, status = <?php echo json_encode($st.'|'.$order['payment_status']); ?>, TOKEN = document.body.dataset.token;
+			var t = <?php echo json_encode($token); ?>, status = <?php echo json_encode($st.'|'.$order['payment_status'].'|'.($order['scheduled_at'] ?: $order['eta_at'])); ?>, TOKEN = document.body.dataset.token;
 			var done = <?php echo json_encode(in_array($st, array('done', 'cancelled', 'failed'), true)); ?>;
-			var lateIn = <?php echo json_encode($eta ? max(0, $eta + 301 - time()) : 0); ?>;
-			if (!done && lateIn > 0 && lateIn < 10800) { setTimeout(function () { location.reload(); }, lateIn * 1000); }
-			if (!done) { setInterval(function () { fetch('status.php?t=' + t + '&json=1', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) { if (r.ok && (r.status + '|' + r.payment) !== status) { location.reload(); return; } if (r.ok && r.here && !document.getElementById('st-driverhere')) { location.reload(); return; } if (r.ok && window.StatusMap) { window.StatusMap.update(r.driver); } }).catch(function () {}); }, <?php echo $st === 'delivering' ? 6000 : 12000; ?>); }
+			// the time moves in place (no reload), and is only written when it differs so a screen reader says it once
+			function showTime(r) {
+				var box = document.getElementById('st-eta'), late = document.getElementById('st-late');
+				if (!box) { return; }
+				var time = document.getElementById('st-eta-time'), label = document.getElementById('st-eta-label');
+				if (time.textContent !== r.eta) { time.textContent = r.eta; }
+				if (label.textContent !== r.eta_label) { label.textContent = r.eta_label; }
+				box.hidden = !r.eta; late.hidden = !r.late;
+			}
+			if (!done) { setInterval(function () { fetch('status.php?t=' + t + '&json=1', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) { if (r.ok && (r.status + '|' + r.payment + '|' + r.due) !== status) { location.reload(); return; } if (r.ok && r.here && !document.getElementById('st-driverhere')) { location.reload(); return; } if (r.ok) { showTime(r); } if (r.ok && window.StatusMap) { window.StatusMap.update(r.driver); } }).catch(function () {}); }, <?php echo $st === 'delivering' ? 6000 : 12000; ?>); }
 			// "Ich bin da" (pickup) and the stars for the delivery: one tap, saved at once
 			function post(op, extra) {
 				return fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(Object.assign({ op: op, token: TOKEN, order: t }, extra || {})) }).then(function (r) { return r.json(); });

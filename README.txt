@@ -52,6 +52,32 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-08 == mySeat v6.98.0 == amadeushi - http://github.com/amadeushi/myseat
+- Kasse: wer Tag oder Uhrzeit waehlt, bestellt zur Wunschzeit. Bisher ging die
+  Bestellung als "so schnell wie moeglich" raus, wenn der Punkt "Zu einer
+  Wunschzeit" nicht angetippt war. In der Kurzansicht: "Uhrzeit waehlen".
+- Kuechenmonitor und Kuechenbon: Abholungen zeigen immer die Uhrzeit gross,
+  "Sofort"/"Wunschzeit" als Marke, nach einer Verschiebung die alte Zeit.
+  "Verspaetet" erst, wenn die Abholzeit vorbei ist.
+- Bestellmail bei "so schnell wie moeglich" erst beim Annehmen, mit der
+  endgueltigen Zeit. Nach 5 Minuten ohne Annahme vorab eine Eingangsbestaetigung
+  ohne Uhrzeit. Wunschzeiten und die Mail ans Restaurant gehen sofort raus.
+- Abholzeit an den Gast: SMS beim Annehmen; bei "Zeit aendern" in der
+  Disposition SMS und E-Mail. Die Disposition sagt, ob der Gast erreicht wurde.
+  Das gilt auch fuer Lieferungen, dort ab 5 Minuten Unterschied.
+- Absage (online, Chat): Mail und SMS an den Gast. Online bezahlte Betraege
+  werden NICHT automatisch erstattet: der Gast liest, dass wir erstatten, das
+  Restaurant bekommt "Bitte erstatten" per Mail, die Disposition zeigt es an.
+  Geschenkgutscheine werden wie bisher von selbst gutgeschrieben.
+- Statusseite: ab dem Losfahren "Bei dir gegen HH:MM" (Abfahrt plus Fahrzeit,
+  mit Handy-Ortung aus der Position nachgerechnet, auf 5 Minuten gerundet, ohne
+  Neuladen). Auch in der SMS und im Push "Unterwegs". Ist die Zusage vor der
+  Abfahrt nicht mehr zu halten, steht dort jetzt plus Fahrzeit. Abholbereit:
+  "Du kannst kommen". Kueche und Disposition behalten die zugesagte Zeit.
+- Disposition: bei Lieferungen "so schnell wie moeglich" ist die passende Dauer
+  nach Auslastung der Kueche als "empfohlen" markiert (dieselbe Rechnung wie an
+  der Telefonkasse). Weit entfernte Wunschzeiten zaehlen nicht mehr als Last.
+
 2026-12-08 == mySeat v6.97.0 == amadeushi - http://github.com/amadeushi/myseat
 
  * Neu (beide Auswertungen unter Statistik): Zeitraeume "Heute", "Gestern" und "Vormonat" sowie eine Monatsauswahl (drei Jahre zurueck, bei Reservierungen auch drei Monate voraus). Ein ganzer Kalendermonat wird bei den Reservierungen mit dem ganzen Vormonat verglichen. Knopf "PDF-Bericht": oeffnet den Druckdialog des Browsers mit einem A4-Layout (Kopf mit Zeitraum und Filtern, ohne Menue und Bedienelemente, Diagramme und Karte), dort "Als PDF speichern"; der Dateiname wird vorgeschlagen. Keine neue Bibliothek. Neu: web/js/stats_report.js. Behoben: im Verlaufsdiagramm ragten die hoechsten Saeulen unter die Grundlinie.

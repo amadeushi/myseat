@@ -274,6 +274,10 @@ function shop_ensure_schema() {
 	// delivery address of the account (filled in the shop and the checkout), and the account an order was placed under (only those collect stamps)
 	if (!fb_rows("SHOW COLUMNS FROM ".fb_t('tp_shop_accounts')." LIKE 'addr_street'")) { mysqli_query($db, "ALTER TABLE ".fb_t('tp_shop_accounts')." ADD `addr_street` VARCHAR(120) NOT NULL DEFAULT '', ADD `addr_zip` VARCHAR(10) NOT NULL DEFAULT '', ADD `addr_city` VARCHAR(80) NOT NULL DEFAULT '', ADD `addr_note` VARCHAR(200) NOT NULL DEFAULT ''"); }
 	if (!fb_rows("SHOW COLUMNS FROM ".fb_t('tp_shop_orders')." LIKE 'account_id'")) { mysqli_query($db, "ALTER TABLE ".fb_t('tp_shop_orders')." ADD `account_id` INT UNSIGNED NULL"); }
+	// the order mail of an "as soon as possible" order waits for the time set on accepting (shop_pickup_time.class.php): 1 = not sent, 2 = sent without a time
+	if (!fb_rows("SHOW COLUMNS FROM ".fb_t('tp_shop_orders')." LIKE 'mail_wait'")) { mysqli_query($db, "ALTER TABLE ".fb_t('tp_shop_orders')." ADD `mail_wait` TINYINT NOT NULL DEFAULT 0, ADD `mail_wait_at` DATETIME NULL"); }
+	// the forecast of a delivery that is on the way (shop_forecast.class.php); the promised time stays in eta_at / scheduled_at
+	if (!fb_rows("SHOW COLUMNS FROM ".fb_t('tp_shop_orders')." LIKE 'arrive_at'")) { mysqli_query($db, "ALTER TABLE ".fb_t('tp_shop_orders')." ADD `arrive_at` DATETIME NULL, ADD `arrive_checked_at` DATETIME NULL"); }
 	// the guest keys of an order (phone, e-mail), filled when the account looks at its history (shop_account_backfill_keys)
 	// (columns and keys in separate statements: one combined ALTER failed on a MariaDB, and without the columns nothing below works)
 	if (!fb_rows("SHOW COLUMNS FROM ".fb_t('tp_shop_orders')." LIKE 'guest_key'")) {
@@ -1512,14 +1516,21 @@ function shop_create_order($in) {
 // how long an order takes now: the base from the settings (delivery or pickup time) plus a few minutes for every order in the kitchen above the free number
 // (settings quote_free_orders / quote_per_order_min), rounded up to 5 minutes; whether the shop takes orders now; times to pick from. The till can always
 // take an order - the state is information for the person on the phone, not a lock.
+// the minutes an order needs with the kitchen as it is now (till and dispatch use the same). What counts as load: orders being cooked and new ones waiting,
+// not wish times further away than this order would take, not finished tour bons, not courier jobs. $beforeId: for one waiting order only the new ones before it.
+function shop_quote_minutes($type, $beforeId = 0) {
+	$base = max(1, ($type === 'delivery') ? (int)shop_setting('eta_delivery_min') : (int)shop_setting('lead_pickup_min'));
+	$free = max(0, (int)shop_setting('quote_free_orders')); $per = max(0, (int)shop_setting('quote_per_order_min'));
+	$row = fb_row("SELECT COUNT(*) AS n FROM ".fb_t('tp_shop_orders')." WHERE order_date = ? AND is_test = 0 AND source <> 'courier' AND (scheduled_at IS NULL OR scheduled_at <= ?)
+		AND ((status IN ('accepted', 'preparing') AND COALESCE(tour_wait, 0) = 0) OR (status = 'new' AND (? = 0 OR id < ?)))",
+		'ssii', array(date('Y-m-d'), date('Y-m-d H:i:s', time() + ($base + 15) * 60), (int)$beforeId, (int)$beforeId));
+	$backlog = (int)$row['n']; $extra = min(40, max(0, $backlog - $free) * $per);
+	return array('min' => (int)(ceil(($base + $extra) / 5) * 5), 'base' => $base, 'extra' => $extra, 'backlog' => $backlog, 'free' => $free);
+}
 function shop_pos_quote($type) {
 	shop_ensure_schema();
 	$type = $type === 'pickup' ? 'pickup' : 'delivery'; $now = time();
-	$base = max(1, ($type === 'delivery') ? (int)shop_setting('eta_delivery_min') : (int)shop_setting('lead_pickup_min'));
-	$free = max(0, (int)shop_setting('quote_free_orders')); $per = max(0, (int)shop_setting('quote_per_order_min'));
-	$row = fb_row("SELECT COUNT(*) AS n FROM ".fb_t('tp_shop_orders')." WHERE order_date = ? AND is_test = 0 AND status IN ('new', 'accepted', 'preparing')", 's', array(date('Y-m-d')));
-	$backlog = (int)$row['n']; $extra = min(40, max(0, $backlog - $free) * $per);
-	$min = (int)(ceil(($base + $extra) / 5) * 5);
+	$q = shop_quote_minutes($type); $min = $q['min']; $base = $q['base']; $extra = $q['extra']; $backlog = $q['backlog']; $free = $q['free'];
 	$st = shop_state($type, $now);
 	$windows = array(); foreach (shop_windows($type, $now) as $w) { $windows[] = array(date('H:i', $w[0]), date('H:i', $w[1])); }
 	$step = max(5, (int)shop_setting('slot_min')) * 60; $t = (int)(ceil(($now + $min * 60) / $step) * $step); $slots = array();
@@ -1863,12 +1874,19 @@ function shop_set_status($id, $status, $by = '', $etaMinutes = 0) {
 	// an order for a wish time keeps that time: the minutes staff give when accepting only make sense for "as soon as possible"
 	$sched = ($status === 'accepted' && $etaMinutes > 0) ? fb_row("SELECT scheduled_at FROM ".fb_t('tp_shop_orders')." WHERE id = ?", 'i', array((int)$id)) : null;
 	if ($sched && $sched['scheduled_at']) { $etaMinutes = 0; }
+	// accepting a new order is the moment the guest is told the time; a cancellation depends on where the order stood
+	$was = ($status === 'accepted' || $status === 'cancelled') ? fb_row("SELECT status FROM ".fb_t('tp_shop_orders')." WHERE id = ?", 'i', array((int)$id)) : null;
 	if ($status === 'accepted') { $set .= ", accepted_at = ?"; $types .= 's'; $params[] = $now; if ($etaMinutes > 0) { $set .= ", eta_at = ?"; $types .= 's'; $params[] = date('Y-m-d H:i:s', time() + $etaMinutes * 60); } }
 	if ($status === 'ready') { $set .= ", ready_at = ?"; $types .= 's'; $params[] = $now; }
 	if ($status === 'done' || $status === 'cancelled' || $status === 'failed') { $set .= ", done_at = ?"; $types .= 's'; $params[] = $now; }
 	$types .= 'i'; $params[] = (int)$id;
 	$st = fb_exec("UPDATE ".fb_t('tp_shop_orders')." SET $set WHERE id = ?", $types, $params);
-	if ($st) { shop_log($id, 'status', $status.($by !== '' ? ' ('.$by.')' : '')); shop_sms_status((int)$id, $status); shop_push_status((int)$id, $status); if ($status === 'cancelled' || $status === 'failed') { shop_coupon_release((int)$id); gv_pay_back((int)$id); } if ($status === 'done') { try { shop_stamp_award((int)$id); } catch (Throwable $e) { error_log('mySeat stamp: '.$e->getMessage()); } } }
+	// before the messages go out: "on the way" names the forecast arrival
+	if ($st && $status === 'delivering') { require_once __DIR__.'/shop_forecast.class.php'; shop_forecast_depart((int)$id); }
+	if ($st) { shop_log($id, 'status',$status.($by !== '' ? ' ('.$by.')' : '')); shop_sms_status((int)$id, $status); shop_push_status((int)$id, $status); if ($status === 'cancelled' || $status === 'failed') { shop_coupon_release((int)$id); gv_pay_back((int)$id); } if ($status === 'done') { try { shop_stamp_award((int)$id); } catch (Throwable $e) { error_log('mySeat stamp: '.$e->getMessage()); } } }
+	if ($st && in_array($status, array('accepted', 'preparing', 'ready', 'delivering', 'done', 'cancelled', 'failed'), true)) { require_once __DIR__.'/shop_pickup_time.class.php'; shop_mail_release((int)$id, $status); }
+	if ($st && $status === 'accepted' && $was && $was['status'] === 'new') { shop_tell_time((int)$id, 'confirm', 0); }
+	if ($st && $status === 'cancelled' && $was && $was['status'] !== 'cancelled') { shop_tell_cancel((int)$id, $was['status']); }
 	return (bool)$st;
 }
 
@@ -2044,7 +2062,8 @@ function shop_mollie_sync($order) {
 function shop_after_order_placed($orderId) {
 	$o = shop_order((int)$orderId);
 	if (!$o || !empty($o['is_test'])) { return; }
-	if (function_exists('shop_notify_order')) { try { shop_notify_order($o); } catch (Throwable $e) { error_log('mySeat shop notify: '.$e->getMessage()); } }
+	require_once __DIR__.'/shop_pickup_time.class.php';
+	if (function_exists('shop_notify_order')) { try { shop_notify_order($o, !shop_mail_hold($o)); } catch (Throwable $e) { error_log('mySeat shop notify: '.$e->getMessage()); } }
 	// the guest did not want the free extra: a voucher for the next order instead (only for an account, the voucher is bound to its keys)
 	if ($o['offer_choice'] === 'voucher' && !empty($o['account_id'])) {
 		try {
@@ -2100,6 +2119,11 @@ function shop_orders_with_items($rows) {
 			'drive_own' => ($r['drive_min'] !== null && $r['drive_min'] !== '') ? (int)$r['drive_min'] : null, 'due_ts' => strtotime($due), 'ready_ts' => $r['ready_at'] ? strtotime($r['ready_at']) : 0, 'updated_ts' => $r['updated_at'] ? strtotime($r['updated_at']) : 0, 'driver_id' => $r['driver_id'] ? (int)$r['driver_id'] : 0,
 		);
 		$out[count($out) - 1] = array_merge($out[count($out) - 1], shop_tour_fields($r));
+		// a new delivery "as soon as possible": the dispatch marks the minutes that fit the load
+		if ($r['status'] === 'new' && $r['type'] === 'delivery' && !$r['scheduled_at'] && in_array($r['source'], array('shop', 'chat', 'phone'), true)) {
+			$q = shop_quote_minutes('delivery', (int)$r['id']);
+			$out[count($out) - 1]['rec_min'] = $q['min']; $out[count($out) - 1]['rec_load'] = $q['backlog'];
+		}
 	}
 	return $out;
 }
@@ -2108,6 +2132,7 @@ function shop_orders_with_items($rows) {
 function shop_board() {
 	shop_ensure_schema();
 	shop_tour_tick();
+	require_once __DIR__.'/shop_pickup_time.class.php'; shop_mail_tick();
 	shop_expire_pending();
 	$rows = fb_rows("SELECT * FROM ".fb_t('tp_shop_orders')." WHERE status IN ('new', 'accepted', 'preparing', 'ready', 'delivering', 'failed') ORDER BY COALESCE(scheduled_at, created_at), id");
 	return shop_orders_with_items($rows);
@@ -2154,11 +2179,14 @@ function shop_kitchen_board() {
 	$out = array();
 	// the drive of a delivery is taken off the due time: out_ts is when the food has to leave the kitchen (pickup: the due time itself)
 	$ownDrive = array(); foreach ($rows as $r) { $ownDrive[(int)$r['id']] = $r; }
+	// a time moved by the dispatch: the kitchen sees what it was before (the first move holds the original)
+	$before = array();
+	if ($rows) { foreach (fb_rows("SELECT order_id, detail FROM ".fb_t('tp_shop_order_log')." WHERE event = 'due' AND order_id IN (".implode(',', array_keys($ownDrive)).") ORDER BY id") as $l) { if (!isset($before[(int)$l['order_id']])) { $before[(int)$l['order_id']] = substr($l['detail'], 0, 5); } } }
 	foreach (shop_orders_with_items($rows) as $o) {
 		$dueTs = strtotime($o['due_date'].' '.$o['due']);
 		$min = shop_order_drive_min($ownDrive[(int)$o['id']]);
 		$out[] = array('id' => $o['id'], 'day_no' => $o['day_no'], 'number' => $o['number'], 'type' => $o['type'], 'status' => $o['status'], 'test' => $o['test'], 'source' => $o['source'],
-			'due' => $o['due'], 'scheduled' => $o['scheduled'], 'asap' => ($o['scheduled'] === ''), 'due_ts' => $dueTs, 'drive_min' => $min, 'out_ts' => $dueTs - $min * 60, 'out' => date('H:i', $dueTs - $min * 60),
+			'due' => $o['due'], 'scheduled' => $o['scheduled'], 'asap' => ($o['scheduled'] === ''), 'moved' => (isset($before[$o['id']]) && $before[$o['id']] !== $o['due']) ? $before[$o['id']] : '', 'due_ts' => $dueTs, 'drive_min' => $min, 'out_ts' => $dueTs - $min * 60, 'out' => date('H:i', $dueTs - $min * 60),
 			// of a delivery only the name and the postcode: enough to talk the tours through with the kitchen, no street, no phone
 			'name' => $o['name'], 'zip' => $o['type'] === 'delivery' ? $o['zip'] : '',
 			'accepted_ts' => $accepted[$o['id']], 'arrived' => $o['arrived'], 'note' => $o['note'], 'items' => $o['items'],
@@ -3106,7 +3134,12 @@ function shop_dispatch_set_due($orderId, $time, $by) {
 	$col = $o['scheduled_at'] ? 'scheduled_at' : 'eta_at';
 	fb_exec("UPDATE ".fb_t('tp_shop_orders')." SET $col = ?, updated_at = ? WHERE id = ?", 'ssi', array($new, date('Y-m-d H:i:s'), (int)$orderId));
 	shop_log($orderId, 'due', substr($old, 11, 5).' -> '.substr($new, 11, 5).($by !== '' ? ' ('.$by.')' : ''));
-	return array('ok' => true, 'due' => substr($new, 11, 5));
+	// the guest hears of the new time. 'told' is null when there is nothing to tell (platforms, a small step on a delivery)
+	require_once __DIR__.'/shop_pickup_time.class.php';
+	$told = null;
+	// (an order whose mail still waits gets the time with the accept: nothing to correct yet)
+	if (empty($o['mail_wait']) && substr($old, 11, 5) !== substr($new, 11, 5)) { $told = shop_tell_time((int)$orderId, 'change', strtotime($old)); }
+	return array('ok' => true, 'due' => substr($new, 11, 5), 'told' => $told);
 }
 
 // the failed zone lookup as an answer for the staff screens: with several matching addresses the candidates come along, so that one of them can be tapped (as in the phone order)
@@ -3335,8 +3368,9 @@ function shop_site_url() {
 	require_once __DIR__.'/cancel_link.class.php';
 	return cl_site_url();
 }
-function shop_sms_text($event, $brand, $number, $link) {
+function shop_sms_text($event, $brand, $number, $link, $clock = '') {
 	$long = strlen($link) > 40; // the full status link (YOURLS not available) leaves less room: shorter sentences
+	if ($event === 'order_delivering' && $clock !== '') { return sms_fit('', $brand, $long ? ': Unterwegs! Gegen '.$clock.' Uhr bei dir. Live: '.$link : ': Dein Essen ist unterwegs und gegen '.$clock.' Uhr bei dir. Live verfolgen: '.$link); }
 	if ($event === 'order_delivering') { return sms_fit('', $brand, $long ? ': Dein Essen ist unterwegs! Live verfolgen: '.$link : ': Dein Essen ist unterwegs! Gleich klingelt es bei dir. Live verfolgen: '.$link); }
 	return sms_fit('', $brand, $long ? ': Bestellung '.$number.' ist abholbereit! Details: '.$link : ': Deine Bestellung '.$number.' ist abholbereit. Wir freuen uns auf dich! Details: '.$link);
 }
@@ -3355,7 +3389,7 @@ function shop_sms_status($id, $status) {
 		$link = shop_site_url().'/order/status.php?t='.$o['token'];
 		if (sms_link_ready()) { $r = sms_yourls_shorten($link, 24 * 60, 'mySeat Bestellung'); if (!empty($r['ok']) && !empty($r['short'])) { $link = $r['short']; } }
 		// the order id shares the "reservation" column of the outbox: an offset keeps the two apart and makes every text go out once
-		sms_enqueue(1000000000 + (int)$o['id'], $mobile, $event, shop_sms_text($event, $brand, $o['number'], $link));
+		sms_enqueue(1000000000 + (int)$o['id'], $mobile, $event, shop_sms_text($event, $brand, $o['number'], $link, !empty($o['arrive_at']) ? substr($o['arrive_at'], 11, 5) : ''));
 	} catch (Throwable $e) {
 		error_log('mySeat order sms: '.$e->getMessage());
 	}

@@ -79,7 +79,10 @@
 .k-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .k-go { min-height: 56px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--gold); color: #1a1408; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; flex: 1; min-width: 120px; }
 .k-go:hover { background: var(--gold-strong); }
-.k-go.eta { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+.k-go.eta { flex: 1 1 70px; min-width: 0; padding: 0 6px; white-space: nowrap; }
+.k-go.eta.rec { flex: 1.5 1 96px; line-height: 1.1; }
+.k-go.eta.rec small { display: block; font-size: 14px; font-weight: 700; }
+.k-go.eta.alt { background: var(--surface); color: var(--text); border: 1px solid var(--border); font-weight: 700; }
 .k-go.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); flex: none; font-size: 16px; min-height: 48px; }
 .k-go.secondary.danger { background: var(--danger); color: #1c0c09; border-color: var(--danger); }
 .k-eta-l { flex-basis: 100%; font-size: 15px; color: var(--muted); font-weight: 600; }

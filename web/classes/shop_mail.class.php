@@ -16,7 +16,8 @@ function shop_mail_item_lines($items) {
 	return $out;
 }
 
-function shop_notify_order($o) {
+// $guest / $restaurant: which of the two mails (the guest mail of an "as soon as possible" order is sent later, see shop_pickup_time.class.php)
+function shop_notify_order($o, $guest = true, $restaurant = true) {
 	global $settings;
 	$from = shop_mail_from();
 	if ($from === '') { return; }
@@ -32,7 +33,7 @@ function shop_notify_order($o) {
 	$font = 'font-family:Arial,Helvetica,sans-serif;';
 
 	// ---- guest: a warm confirmation with the time in big letters, what was ordered, how it is paid, and where to follow it
-	if ($o['email'] !== '') {
+	if ($guest && $o['email'] !== '') {
 		$first = trim((string)strtok((string)$o['customer_name'], ' '));
 		$timeTs = $o['scheduled_at'] ? strtotime($o['scheduled_at']) : ($o['eta_at'] ? strtotime($o['eta_at']) : 0);
 		$clock = $timeTs ? date('H:i', $timeTs) : '';
@@ -43,8 +44,13 @@ function shop_notify_order($o) {
 		elseif ($o['payment_method'] === 'mollie') { $payLine = 'Bezahlt, danke dir!'; }
 		elseif ($o['payment_method'] === 'cash') { $payLine = 'Bitte halte '.$total.' bereit ('.($delivery ? 'bar bei Lieferung' : 'bar bei Abholung').'), möglichst passend.'; }
 		else { $payLine = $delivery ? 'Du zahlst '.$total.' mit Karte bei Lieferung, wir bringen das Kartengerät mit.' : 'Du zahlst '.$total.' mit Karte bei Abholung.'; }
-		$lead = $delivery ? 'Deine Bestellung ist bei uns angekommen, und die Küche legt los. Unten siehst du, wann du mit uns rechnen kannst.' : 'Deine Bestellung ist bei uns angekommen, und die Küche legt los. Nenne beim Abholen einfach deine Bestellnummer '.$o['number'].'.';
+		$lead = $delivery ? 'Deine Bestellung ist bei uns angekommen, und die Küche legt los. Unten siehst du, wann du mit uns rechnen kannst.' : 'Deine Bestellung ist bei uns angekommen, und die Küche legt los. '.($o['scheduled_at'] ? 'Deine Wunschzeit ist vorgemerkt.' : 'Unten steht, wann sie voraussichtlich abholbereit ist.').' Ändert sich an der Uhrzeit etwas, sagen wir dir Bescheid. Nenne beim Abholen einfach deine Bestellnummer '.$o['number'].'.';
 		$subject = $o['scheduled_at'] ? 'Deine Vorbestellung für '.$clock.' Uhr ist eingegangen ('.$o['number'].')' : 'Bestellung '.$o['number'].': '.($delivery ? 'Lieferung gegen ' : 'abholbereit gegen ').$clock.' Uhr';
+		// not accepted yet and no time to name: only the receipt
+		if ($clock === '') {
+			$subject = 'Deine Bestellung ist eingegangen ('.$o['number'].')';
+			$lead = 'Deine Bestellung ist bei uns angekommen. Die genaue Uhrzeit bestätigen wir dir gleich in einer zweiten Mail.'.($delivery ? '' : ' Nenne beim Abholen einfach deine Bestellnummer '.$o['number'].'.');
+		}
 		$where = $delivery ? $o['customer_name'].', '.$o['street'].', '.$o['zip'].' '.$o['city'].($o['address_note'] !== '' ? ' ('.$o['address_note'].')' : '') : 'Bei uns im '.$brand.'.';
 		$cell = 'font-size:15px;color:#1c1a18;padding:9px 0;border-bottom:1px solid #eee7d8;';
 		$rows = '';
@@ -92,6 +98,7 @@ function shop_notify_order($o) {
 	}
 
 	// ---- restaurant
+	if (!$restaurant) { return; }
 	$plain = '#'.$o['day_no'].' '.($delivery ? 'Lieferung' : 'Abholung').' '.$when."\r\n".$o['customer_name'].', '.$o['phone']."\r\n".($delivery ? $o['street'].', '.$o['zip'].' '.$o['city'].($o['address_note'] !== '' ? ' ('.$o['address_note'].')' : '')."\r\n" : '')."\r\n";
 	foreach ($lines as $l) { $plain .= $l['head'].($l['sub'] !== '' ? ' - '.$l['sub'] : '').($l['note'] !== '' ? ' ['.$l['note'].']' : '')."\r\n"; }
 	$plain .= ($o['note'] !== '' ? "\r\nAnmerkung: ".$o['note']."\r\n" : '')."\r\nGesamt ".shop_money((int)$o['total_cents'] + $vc).($vc > 0 ? ', davon Geschenkgutschein '.shop_money($vc).', zu zahlen '.shop_money($o['total_cents']) : '').', '.$pay."\r\n";

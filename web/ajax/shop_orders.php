@@ -164,7 +164,9 @@ if ($op === 'status') {
 		fb_exec("UPDATE ".fb_t('tp_shop_orders')." SET payment_status = 'paid' WHERE id = ?", 'i', array($id));
 	}
 	shop_set_status($id, $to, $who, (int)(isset($_POST['eta']) ? $_POST['eta'] : 0));
-	so_out(array('ok' => true));
+	// cancelling an order paid online: the money does not go back by itself, the dispatch is told
+	$refund = ($to === 'cancelled' && $order['payment_method'] === 'mollie' && $order['payment_status'] === 'paid') ? shop_money((int)$order['total_cents']) : '';
+	so_out(array('ok' => true, 'refund' => $refund));
 }
 if ($op === 'tour_remove') {
 	so_out(shop_tour_remove($id, $who));

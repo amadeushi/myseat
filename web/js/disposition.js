@@ -128,6 +128,16 @@
 		var out = d.getTime() / 1000 - driveOf(o) * 60;
 		return (o.type === 'delivery' ? 'Die Küche gibt um ' + hhmm(out) + ' aus (Fahrzeit ' + driveOf(o) + ' Min).' : 'Fertig um ' + hhmm(out) + '.');
 	}
+	// the minutes to accept with. With a recommendation (delivery as soon as possible) it takes the place of the nearest standard value and is the only gold button
+	function etaButtons(o) {
+		var list = [20, 30, 45, 60], rec = o.rec_min || 0;
+		if (rec && list.indexOf(rec) < 0) {
+			var near = 0; list.forEach(function (m, i) { if (Math.abs(m - rec) < Math.abs(list[near] - rec)) { near = i; } });
+			list[near] = rec;
+		}
+		return list.map(function (m) { return '<button type="button" class="k-go eta' + (rec ? (m === rec ? ' rec' : ' alt') : '') + '" data-act="accept" data-eta="' + m + '">' + m + ' Min' + (m === rec ? '<small>empfohlen</small>' : '') + '</button>'; }).join('');
+	}
+	function tellsGuest(o) { return o.source === 'shop' || o.source === 'chat' || o.source === 'phone'; }
 	function duePanel(o) {
 		if (!dueIsOpen(o)) { return ''; }
 		var t = dueDraft[o.id] !== undefined ? dueDraft[o.id] : o.due;
@@ -135,6 +145,7 @@
 			'<div class="k-due-quick">' + [-10, -5, 5, 10, 15].map(function (d) { return '<button type="button" class="k-go secondary" data-due-add="' + d + '" data-order="' + o.id + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + ' Min</button>'; }).join('') + '</div>' +
 			'<label class="k-retry-f"><span>Neue Zeit</span><input type="time" name="due" value="' + esc(t) + '" step="60"/></label>' +
 			'<p class="k-due-out" role="status">' + esc(dueOutText(o, t)) + '</p>' +
+			(tellsGuest(o) ? '<p class="k-assign-t">Der Gast bekommt die neue Zeit per SMS und E-Mail' + (o.type === 'delivery' ? ', ab 5 Minuten Unterschied' : '') + '.</p>' : '') +
 			(o.type === 'delivery' ? '<p class="k-assign-t k-drive-t">Fahrzeit zum Gast (Standard ' + driveMin + ' Min): ' + driveOf(o) + ' Min' + (o.drive_own !== null && o.drive_own !== undefined ? '' : ' (Standard)') + '</p><div class="k-due-quick">' +
 				[5, 10, 15, 20, 25, 30].map(function (m) { return '<button type="button" class="k-go secondary' + (driveOf(o) === m ? ' is-current' : '') + '" data-drive-set="' + m + '" data-order="' + o.id + '">' + m + ' Min</button>'; }).join('') +
 				(o.drive_own !== null && o.drive_own !== undefined ? '<button type="button" class="k-go secondary" data-drive-set="" data-order="' + o.id + '">Standard</button>' : '') + '</div>' : '') +
@@ -300,7 +311,7 @@
 			// a wish time stands as the guest chose it: no minutes to give, one button accepts for that time
 			h += o.scheduled
 				? '<span class="k-eta-l">Wunschzeit ' + esc(o.scheduled) + ' Uhr:</span><button type="button" class="k-go eta" data-act="accept">Annehmen</button><button type="button" class="k-go secondary" data-act="cancelled">Ablehnen</button>'
-				: '<span class="k-eta-l">Annehmen, fertig in:</span>' + [20, 30, 45, 60].map(function (m) { return '<button type="button" class="k-go eta" data-act="accept" data-eta="' + m + '">' + m + ' Min</button>'; }).join('') + '<button type="button" class="k-go secondary" data-act="cancelled">Ablehnen</button>';
+				: '<span class="k-eta-l">' + (o.type === 'pickup' && o.source !== 'uber_eats' && o.source !== 'lieferando' ? 'Gast erwartet ' + esc(o.due) + ' Uhr. ' : '') +  (o.type === 'delivery' ? 'Annehmen, beim Gast in:' + (o.rec_min ? ' (' + o.rec_load + ' ' + (o.rec_load === 1 ? 'Bestellung' : 'Bestellungen') + ' vorher in der Küche)' : '') : 'Annehmen, fertig in:') + '</span>' + etaButtons(o) + '<button type="button" class="k-go secondary" data-act="cancelled">Ablehnen</button>';
 		} else if (o.status === 'accepted') { h += '<button type="button" class="k-go" data-act="preparing">Wird gekocht</button>' + tourPick(o); }
 		else if (o.status === 'preparing') { h += '<button type="button" class="k-go" data-act="ready">Fertig</button>' + tourPick(o); }
 		else if (o.status === 'ready') {
@@ -788,6 +799,7 @@
 		var f = { op: 'status', id: host.dataset.id, status: status }; if (b.dataset.eta) { f.eta = b.dataset.eta; }
 		post(f).then(function (r) {
 			if (!r.ok) { notify(r.error || 'Das hat nicht geklappt.'); }
+			else if (r.refund) { notify('Storniert. Bitte ' + r.refund + ' bei Mollie erstatten, das passiert nicht von selbst.'); }
 			load();
 		}).catch(function () { notify('Das hat nicht geklappt. Bitte versuche es noch einmal.'); b.disabled = false; });
 	});
@@ -880,7 +892,10 @@
 			btn.disabled = false;
 			if (!r.ok) { msg.textContent = r.error || 'Das hat nicht geklappt.'; return; }
 			dueOpen[id] = false; delete dueDraft[id];
-			notify('Zeit geändert auf ' + r.due + ' Uhr', { kind: 'ok' });
+			var ways = r.told ? [r.told.sms ? 'SMS' : '', r.told.mail ? 'E-Mail' : ''].filter(Boolean).join(' und ') : '';
+			// nothing went out (no mobile number, no mail address): the staff has to call
+			if (r.told && !ways) { notify('Zeit geändert auf ' + r.due + ' Uhr. Gast nicht benachrichtigt, bitte anrufen.'); }
+			else { notify('Zeit geändert auf ' + r.due + ' Uhr' + (ways ? ', Gast informiert per ' + ways : ''), { kind: 'ok' }); }
 			load();
 		}).catch(function () { btn.disabled = false; msg.textContent = 'Das hat nicht geklappt. Bitte versuche es noch einmal.'; });
 	}
