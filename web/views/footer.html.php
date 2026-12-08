@@ -159,44 +159,6 @@
 			regional: '<?php echo substr($_SESSION['language'],0,2);?>'
 		});
 		
-		<?php if($_SESSION['page']=='3'):?>
-			/* Data Graph */
-			setTimeout(function(){ 
-
-				// Setup graph 1
-		    	$('#graph_week').visualize({
-					width: '760px',
-					height: '240px',
-					colors: ['#2398C9']
-				}).appendTo('#graph_wrapper1');
-
-				// Setup graph 2
-		    	$('#graph_month').visualize({
-					type: 'area',
-					width: '760px',
-					height: '240px',
-					colors: ['#2398C9', '#C0DB1E']
-				}).appendTo('#graph_wrapper2');
-
-				// Setup graph 3
-		    	$('#graph_type').visualize({
-					type: 'pie',
-					width: '760px',
-					height: '240px',
-					colors: ['#2398C9','#C0DB1E','#ee8310','#be1e2d','#666699','#ee8310','#92d5ea','#8d10ee','#5a3b16','#26a4ed']
-				}).appendTo('#graph_wrapper3');
-				
-				// Setup graph 4
-		    	$('#graph_weekday').visualize({
-					width: '760px',
-					height: '240px',
-					colors: ['#C0DB1E']
-				}).appendTo('#graph_wrapper4');
-
-				$('.visualize').trigger('visualizeRefresh');
-
-			}, 200);
-		<?php endif ?>
 		<?php if($_SESSION['page']=='6'):?>
 				/* JWYSIWYG Editor for description textarea */
 				$('#wysiwyg').wysiwyg();

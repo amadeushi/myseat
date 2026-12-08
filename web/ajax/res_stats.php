@@ -42,6 +42,8 @@ $span = (int)round((strtotime($to) - strtotime($from)) / 86400) + 1;
 if ($span > 3 * 366) { rs_out(array('ok' => false, 'error' => 'Der Zeitraum darf höchstens drei Jahre umfassen.')); }
 $pto = date('Y-m-d', strtotime($from.' -1 day'));
 $pfrom = date('Y-m-d', strtotime($from.' -'.$span.' days'));
+// a whole calendar month is compared with the whole month before, whatever their lengths
+if (substr($from, 8) === '01' && $to === date('Y-m-t', strtotime($from))) { $pfrom = date('Y-m-01', strtotime($pto)); }
 
 global $dbTables;
 $db = $GLOBALS['__mysql_compat_link'];
@@ -105,4 +107,12 @@ while ($x = mysqli_fetch_assoc($rs)) {
 	$rows[] = array($x['d'], (int)$tm[0] * 60 + (isset($tm[1]) ? (int)$tm[1] : 0), (int)$x['pax'], $cls, $src, $ref, $lead, $bwd, $bhr, $visit, (int)$x['oid'], $gap);
 }
 mysqli_stmt_close($stmt);
-rs_out(array('ok' => true, 'from' => $from, 'to' => $to, 'pfrom' => $pfrom, 'pto' => $pto, 'o' => $o, 'outlets' => $outlets, 'today' => date('Y-m-d'), 'rows' => $rows));
+// year comparison: expected guests (not cancelled, no waiting list) per month and booking way, for the year of "to" and the year before
+$year = (int)substr($to, 0, 4);
+$months = array();
+$res = mysqli_query($db, "SELECT YEAR(reservation_date) AS y, MONTH(reservation_date) AS m,
+	CASE WHEN reservation_booker_name = 'Contact Form' THEN 'online' WHEN reservation_booker_name LIKE '%import%' THEN 'import' ELSE 'team' END AS src, SUM(reservation_pax) AS pax
+	FROM `$T` WHERE reservation_hidden = 0 AND reservation_wait = 0 AND reservation_date >= '".($year - 1)."-01-01' AND reservation_date <= '".$year."-12-31'".($o > 0 ? " AND reservation_outlet_id = ".$o : '')."
+	GROUP BY y, m, src");
+while ($res && ($x = mysqli_fetch_assoc($res))) { $months[] = array((int)$x['y'], (int)$x['m'], $x['src'], (int)$x['pax']); }
+rs_out(array('ok' => true, 'from' => $from, 'to' => $to, 'pfrom' => $pfrom, 'pto' => $pto, 'o' => $o, 'outlets' => $outlets, 'today' => date('Y-m-d'), 'rows' => $rows, 'year' => $year, 'months' => $months));

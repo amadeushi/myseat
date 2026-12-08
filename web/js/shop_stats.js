@@ -145,8 +145,8 @@
 		for (i = 0; i < 7; i++) {
 			html += '<tr><th>' + DAYS[i] + '</th>';
 			for (j = h0; j <= h1; j++) {
-				var v = mx[i][j], a = v ? (0.12 + 0.78 * Math.sqrt(v / max)).toFixed(2) : 0;
-				html += '<td' + (v ? ' style="background:rgba(189,0,38,' + a + ');color:' + (a > 0.55 ? '#fff' : 'inherit') + '" title="' + DAYS_LONG[i] + ', ' + String(j).padStart(2, '0') + ' Uhr: ' + v + ' Bestellungen"' : '') + '>' + (v || '') + '</td>';
+				var v = mx[i][j], step = v ? Math.max(1, Math.ceil(5 * Math.sqrt(v / max))) : 0;
+				html += '<td' + (v ? ' class="sd-h' + step + '" title="' + DAYS_LONG[i] + ', ' + String(j).padStart(2, '0') + ' Uhr: ' + v + ' Bestellungen"' : '') + '>' + (v || '') + '</td>';
 			}
 			html += '</tr>';
 		}
@@ -201,7 +201,9 @@
 
 	// ---- map ---------------------------------------------------------------------------------------------------
 	var map = null, cellLayer = null, zoneLayer = null;
-	var RAMP = ['#ffffb2', '#fecc5c', '#fd8d3c', '#f03b20', '#bd0026'];
+	// gold steps, "more" is brighter on the night map and darker on the light map of the paper report
+	var RAMP_NIGHT = ['#6e5226', '#97732f', '#c9a259', '#e2c07f', '#fff0cc'];
+	var RAMP_PAPER = ['#d9bd7c', '#b8913f', '#96702a', '#6d4d16', '#43300c'];
 	function initMap() {
 		if (state.mapReady || typeof L === 'undefined') { return state.mapReady; }
 		map = L.map('sd-map', { scrollWheelZoom: false });
@@ -214,7 +216,8 @@
 	function drawMap(d) {
 		if (!initMap()) { return; }
 		cellLayer.clearLayers(); zoneLayer.clearLayers();
-		d.zones.forEach(function (z) { if (z.polygon.length) { L.polygon(z.polygon, { color: '#444', weight: 1.5, fill: false, dashArray: '4 4' }).addTo(zoneLayer); } });
+		var paper = document.documentElement.classList.contains('sd-printing'), ramp = paper ? RAMP_PAPER : RAMP_NIGHT;
+		d.zones.forEach(function (z) { if (z.polygon.length) { L.polygon(z.polygon, { color: paper ? '#444' : '#a89e8c', weight: 1.5, fill: false, dashArray: '4 4' }).addTo(zoneLayer); } });
 		var cells = {}, max = 0, total = 0, pts = [];
 		if (state.type !== 'pickup') {
 			d.grid.forEach(function (g) {
@@ -226,7 +229,7 @@
 		Object.keys(cells).forEach(function (k) { if (cells[k].n > max) { max = cells[k].n; } });
 		Object.keys(cells).forEach(function (k) {
 			var c = cells[k], t = Math.sqrt(c.n / max), i = Math.min(4, Math.floor(t * 5));
-			L.rectangle([[c.b[0], c.b[1]], [c.b[2], c.b[3]]], { stroke: false, fillColor: RAMP[i], fillOpacity: 0.4 + 0.5 * t }).addTo(cellLayer).bindTooltip(c.n + (c.n === 1 ? ' Lieferung' : ' Lieferungen'), { sticky: true });
+			L.rectangle([[c.b[0], c.b[1]], [c.b[2], c.b[3]]], { stroke: false, fillColor: ramp[i], fillOpacity: 0.55 + 0.4 * t }).addTo(cellLayer).bindTooltip(c.n + (c.n === 1 ? ' Lieferung' : ' Lieferungen'), { sticky: true });
 			pts.push([c.b[0], c.b[1]], [c.b[2], c.b[3]]);
 		});
 		$('sd-map-hint').textContent = total
@@ -242,11 +245,13 @@
 	$('sd-presets').addEventListener('click', function (e) {
 		var b = e.target.closest('button');
 		if (!b) { return; }
-		var today = iso(new Date()), from;
-		if (b.getAttribute('data-days')) { from = addDays(today, -(parseInt(b.getAttribute('data-days'), 10) - 1)); }
+		var today = iso(new Date()), from, to = today, per = b.getAttribute('data-period');
+		if (per) { var pr = statsReport.period(per, today); from = pr[0]; to = pr[1]; }
+		else if (b.getAttribute('data-days')) { from = addDays(today, -(parseInt(b.getAttribute('data-days'), 10) - 1)); }
 		else if (b.getAttribute('data-year')) { from = today.slice(0, 4) + '-01-01'; }
 		else { from = addDays(today, -1094); }
-		$('sd-from').value = from; $('sd-to').value = today;
+		$('sd-from').value = from; $('sd-to').value = to;
+		$('sd-month').value = per === 'lastmonth' ? from.slice(0, 7) : '';
 		Array.prototype.forEach.call($('sd-presets').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
 		load();
 	});
@@ -254,7 +259,26 @@
 		$(id).addEventListener('change', function () {
 			if ($('sd-from').value > $('sd-to').value) { if (id === 'sd-from') { $('sd-to').value = $('sd-from').value; } else { $('sd-from').value = $('sd-to').value; } }
 			Array.prototype.forEach.call($('sd-presets').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+			$('sd-month').value = '';
 			later();
+		});
+	});
+	statsReport.fillMonths($('sd-month'), iso(new Date()), 0);
+	$('sd-month').addEventListener('change', function () {
+		if (!this.value) { return; }
+		var m = statsReport.month(this.value), today = iso(new Date());
+		$('sd-from').value = m[0]; $('sd-to').value = m[1] > today ? today : m[1];
+		Array.prototype.forEach.call($('sd-presets').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+		load();
+	});
+	$('sd-pdf').addEventListener('click', function () {
+		var d = state.data;
+		if (!d || $('sd-body').getAttribute('aria-busy') === 'true') { return; }
+		var st = $('sd-status');
+		statsReport.print({
+			head: $('sd-report-head'), title: 'Lieferdienstbericht', file: 'Amadeus-Lieferdienst_' + d.from + '_' + d.to, wait: 1500,
+			lines: ['Bestelleingang ' + statsReport.range(d.from, d.to), 'Bestellungen: ' + st.options[st.selectedIndex].text + ' · Art: ' + statsReport.pressedText('sd-type') + ' · Kanal: ' + statsReport.pressedText('sd-source')],
+			layout: function () { drawMap(d); } // the map has another size on paper and needs a new fit and new tiles
 		});
 	});
 	$('sd-status').addEventListener('change', load);

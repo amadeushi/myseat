@@ -11,19 +11,26 @@ $sd_from = date('Y-m-d', strtotime('-29 days'));
 	<div class="orders-bar">
 		<h3>Lieferdienst-Auswertung</h3>
 		<span class="orders-spacer"></span>
+		<button type="button" class="orders-kitchen sd-pdf" id="sd-pdf">PDF-Bericht</button>
 		<a class="orders-kitchen" href="main_page.php?p=3">Reservierungs-Auswertung</a>
 	</div>
+
+	<div class="sd-report-head" id="sd-report-head"></div>
 
 	<div class="sd-controls">
 		<div class="sd-row">
 			<span class="sd-label">Zeitraum</span>
 			<div class="orders-filter" id="sd-presets" role="group" aria-label="Zeitraum wählen">
+				<button type="button" data-period="today" aria-pressed="false">Heute</button>
+				<button type="button" data-period="yesterday" aria-pressed="false">Gestern</button>
 				<button type="button" data-days="7" aria-pressed="false">7 Tage</button>
 				<button type="button" data-days="30" aria-pressed="true">30 Tage</button>
 				<button type="button" data-days="90" aria-pressed="false">90 Tage</button>
+				<button type="button" data-period="lastmonth" aria-pressed="false">Vormonat</button>
 				<button type="button" data-year="1" aria-pressed="false">Dieses Jahr</button>
 				<button type="button" data-all="1" aria-pressed="false">Alles</button>
 			</div>
+			<label class="sd-date">Monat <select id="sd-month"></select></label>
 			<label class="sd-date">von <input type="date" id="sd-from" value="<?php echo $sd_from; ?>" max="<?php echo $sd_to; ?>"/></label>
 			<label class="sd-date">bis <input type="date" id="sd-to" value="<?php echo $sd_to; ?>" max="<?php echo $sd_to; ?>"/></label>
 			<label class="sd-date">Bestellungen
@@ -67,7 +74,7 @@ $sd_from = date('Y-m-d', strtotime('-29 days'));
 
 		<section class="sd-card">
 			<h4>Wochentag und Uhrzeit</h4>
-			<p class="sd-hint">Je dunkler ein Feld, desto mehr Bestellungen. Maßgeblich ist der Zeitpunkt des Bestelleingangs.</p>
+			<p class="sd-hint">Je kräftiger das Gold eines Felds, desto mehr Bestellungen. Maßgeblich ist der Zeitpunkt des Bestelleingangs.</p>
 			<div id="sd-matrix" class="sd-scroll"></div>
 		</section>
 
@@ -92,4 +99,5 @@ $sd_from = date('Y-m-d', strtotime('-29 days'));
 	</div>
 </div>
 <script src="js/leaflet/leaflet.js"></script>
+<script src="js/stats_report.js?v=<?php echo @filemtime(__DIR__.'/../js/stats_report.js'); ?>"></script>
 <script src="js/shop_stats.js?v=<?php echo @filemtime(__DIR__.'/../js/shop_stats.js'); ?>"></script>

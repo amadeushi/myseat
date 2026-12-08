@@ -96,6 +96,7 @@
 		drawOutcome(S);
 		var valid = cur.filter(isValid);
 		drawDays(d, valid);
+		drawYears(d);
 		drawWeekdayHour(d, valid);
 		drawParty(valid);
 		drawLead(valid);
@@ -157,6 +158,24 @@
 		], total, '');
 	}
 
+	var MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+	// guests per month, this year against the year before; follows the booking way filter, not the period
+	function drawYears(d) {
+		var cur = new Array(12).fill(0), last = new Array(12).fill(0);
+		(d.months || []).forEach(function (r) {
+			if (state.source !== 'all' && r[2] !== state.source) { return; }
+			(r[0] === d.year ? cur : last)[r[1] - 1] += r[3];
+		});
+		var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+		var change = function (a, b) { return a && b ? (a >= b ? '+' : '−') + dec.format(Math.abs(100 * a / b - 100)) + ' %' : '–'; };
+		var row = function (label, a, b, tag) {
+			return '<tr><' + tag + '>' + label + '</' + tag + '><' + tag + ' class="r">' + num.format(a) + '</' + tag + '><' + tag + ' class="r">' + num.format(b) + '</' + tag + '><' + tag + ' class="r">' + change(a, b) + '</' + tag + '></tr>';
+		};
+		$('rs-years').innerHTML = '<table class="sd-table sd-years"><thead><tr><th>Monat</th><th class="r">' + d.year + '</th><th class="r">' + (d.year - 1) + '</th><th class="r">Veränderung</th></tr></thead><tbody>'
+			+ MONTH_NAMES.map(function (m, i) { return row(m, cur[i], last[i], 'td'); }).join('')
+			+ '</tbody><tfoot>' + row('Gesamt', sum(cur), sum(last), 'th') + '</tfoot></table>';
+	}
+
 	function drawDays(d, valid) {
 		var per = {}, guests = {};
 		valid.forEach(function (r) { per[r[0]] = (per[r[0]] || 0) + 1; guests[r[0]] = (guests[r[0]] || 0) + r[2]; });
@@ -207,8 +226,8 @@
 		for (i = 0; i < 7; i++) {
 			html += '<tr><th>' + DAYS[i] + '</th>';
 			for (j = h0; j <= h1; j++) {
-				var v = mx[i][j], a = v ? (0.12 + 0.78 * Math.sqrt(v / max)).toFixed(2) : 0;
-				html += '<td' + (v ? ' style="background:rgba(189,0,38,' + a + ');color:' + (a > 0.55 ? '#fff' : 'inherit') + '" title="' + DAYS_LONG[i] + ', ' + hh(j) + ' Uhr: ' + v + ' ' + what + '"' : '') + '>' + (v || '') + '</td>';
+				var v = mx[i][j], step = v ? Math.max(1, Math.ceil(5 * Math.sqrt(v / max))) : 0;
+				html += '<td' + (v ? ' class="sd-h' + step + '" title="' + DAYS_LONG[i] + ', ' + hh(j) + ' Uhr: ' + v + ' ' + what + '"' : '') + '>' + (v || '') + '</td>';
 			}
 			html += '</tr>';
 		}
@@ -303,11 +322,13 @@
 	$('rs-presets').addEventListener('click', function (e) {
 		var b = e.target.closest('button');
 		if (!b) { return; }
-		var from, to = TODAY, dd = b.getAttribute('data-days');
-		if (dd !== null) { var n = parseInt(dd, 10); if (n < 0) { from = TODAY; to = addDays(TODAY, -n - 1); } else { from = addDays(TODAY, -(n - 1)); } }
+		var from, to = TODAY, dd = b.getAttribute('data-days'), per = b.getAttribute('data-period');
+		if (per) { var pr = statsReport.period(per, TODAY); from = pr[0]; to = pr[1]; }
+		else if (dd !== null) { var n = parseInt(dd, 10); if (n < 0) { from = TODAY; to = addDays(TODAY, -n - 1); } else { from = addDays(TODAY, -(n - 1)); } }
 		else if (b.getAttribute('data-year')) { from = TODAY.slice(0, 4) + '-01-01'; }
 		else { from = addDays(TODAY, -1094); }
 		$('rs-from').value = from; $('rs-to').value = to;
+		$('rs-month').value = per === 'lastmonth' ? from.slice(0, 7) : '';
 		Array.prototype.forEach.call($('rs-presets').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
 		load();
 	});
@@ -315,8 +336,25 @@
 		$(id).addEventListener('change', function () {
 			if ($('rs-from').value > $('rs-to').value) { if (id === 'rs-from') { $('rs-to').value = $('rs-from').value; } else { $('rs-from').value = $('rs-to').value; } }
 			Array.prototype.forEach.call($('rs-presets').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+			$('rs-month').value = '';
 			later();
 		});
+	});
+	statsReport.fillMonths($('rs-month'), TODAY, 3);
+	$('rs-month').addEventListener('change', function () {
+		if (!this.value) { return; }
+		var m = statsReport.month(this.value);
+		$('rs-from').value = m[0]; $('rs-to').value = m[1];
+		Array.prototype.forEach.call($('rs-presets').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+		load();
+	});
+	$('rs-pdf').addEventListener('click', function () {
+		var d = state.data;
+		if (!d || $('rs-body').getAttribute('aria-busy') === 'true') { return; }
+		var lines = ['Besuche ' + statsReport.range(d.from, d.to) + ' · Vergleich mit ' + statsReport.range(d.pfrom, d.pto), 'Buchungsweg: ' + statsReport.pressedText('rs-source')];
+		var o = $('rs-outlet');
+		if (!$('rs-outlet-wrap').hidden && o.selectedIndex >= 0) { lines.push('Restaurant: ' + o.options[o.selectedIndex].text); }
+		statsReport.print({ head: $('rs-report-head'), title: 'Reservierungsbericht', lines: lines, file: 'Amadeus-Reservierungen_' + d.from + '_' + d.to });
 	});
 	$('rs-outlet').addEventListener('change', function () { state.o = parseInt($('rs-outlet').value, 10) || 0; load(); });
 	$('rs-source').addEventListener('click', function (e) {

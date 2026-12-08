@@ -1,7 +1,7 @@
 <?php
 // Statistik > Reservierungen (p=3, the default view): live evaluation of the reservations of a chosen period, compared with the period before.
 // Included by main_page.php (case '3'); the capability Page-Statistic is checked there. All numbers come from web/ajax/res_stats.php,
-// all drawing is done by web/js/res_stats.js. The old monthly view stays reachable as v=classic.
+// all drawing is done by web/js/res_stats.js.
 $rs_to = date('Y-m-d');
 $rs_from = date('Y-m-d', strtotime('-29 days'));
 ?>
@@ -10,21 +10,27 @@ $rs_from = date('Y-m-d', strtotime('-29 days'));
 	<div class="orders-bar">
 		<h3>Reservierungs-Auswertung</h3>
 		<span class="orders-spacer"></span>
+		<button type="button" class="orders-kitchen sd-pdf" id="rs-pdf">PDF-Bericht</button>
 		<a class="orders-kitchen" href="main_page.php?p=3&amp;v=delivery">Lieferdienst-Auswertung</a>
-		<a class="orders-kitchen" href="main_page.php?p=3&amp;v=classic">Klassische Monatsansicht</a>
 	</div>
+
+	<div class="sd-report-head" id="rs-report-head"></div>
 
 	<div class="sd-controls">
 		<div class="sd-row">
 			<span class="sd-label">Besuche</span>
 			<div class="orders-filter" id="rs-presets" role="group" aria-label="Zeitraum wählen">
 				<button type="button" data-days="-14" aria-pressed="false">Nächste 14 Tage</button>
+				<button type="button" data-period="today" aria-pressed="false">Heute</button>
+				<button type="button" data-period="yesterday" aria-pressed="false">Gestern</button>
 				<button type="button" data-days="7" aria-pressed="false">7 Tage</button>
 				<button type="button" data-days="30" aria-pressed="true">30 Tage</button>
 				<button type="button" data-days="90" aria-pressed="false">90 Tage</button>
+				<button type="button" data-period="lastmonth" aria-pressed="false">Vormonat</button>
 				<button type="button" data-year="1" aria-pressed="false">Dieses Jahr</button>
 				<button type="button" data-all="1" aria-pressed="false">Alles</button>
 			</div>
+			<label class="sd-date">Monat <select id="rs-month"></select></label>
 			<label class="sd-date">von <input type="date" id="rs-from" value="<?php echo $rs_from; ?>"/></label>
 			<label class="sd-date">bis <input type="date" id="rs-to" value="<?php echo $rs_to; ?>"/></label>
 			<label class="sd-date" id="rs-outlet-wrap" hidden>Restaurant <select id="rs-outlet"></select></label>
@@ -55,6 +61,12 @@ $rs_from = date('Y-m-d', strtotime('-29 days'));
 			<div id="rs-days" class="sd-scroll"></div>
 		</section>
 
+		<section class="sd-card">
+			<h4>Jahresvergleich: Gäste je Monat</h4>
+			<p class="sd-hint">Erwartete Gäste (ohne stornierte) im Jahr des gewählten Zeitraums und im Jahr davor, unabhängig vom Zeitraum. Der laufende Monat und kommende Monate enthalten nur, was bisher gebucht ist. Monate ohne Daten im System zeigen 0.</p>
+			<div id="rs-years" class="sd-scroll"></div>
+		</section>
+
 		<div class="sd-two">
 			<section class="sd-card">
 				<h4>Nach Wochentag des Besuchs</h4>
@@ -68,7 +80,7 @@ $rs_from = date('Y-m-d', strtotime('-29 days'));
 
 		<section class="sd-card">
 			<h4>Wochentag und Uhrzeit</h4>
-			<p class="sd-hint">Erwartete Gäste je Wochentag und Stunde (ohne stornierte). Je dunkler ein Feld, desto mehr Gäste.</p>
+			<p class="sd-hint">Erwartete Gäste je Wochentag und Stunde (ohne stornierte). Je kräftiger das Gold eines Felds, desto mehr Gäste.</p>
 			<div id="rs-matrix" class="sd-scroll"></div>
 		</section>
 
@@ -119,4 +131,5 @@ $rs_from = date('Y-m-d', strtotime('-29 days'));
 		</section>
 	</div>
 </div>
+<script src="js/stats_report.js?v=<?php echo @filemtime(__DIR__.'/../js/stats_report.js'); ?>"></script>
 <script src="js/res_stats.js?v=<?php echo @filemtime(__DIR__.'/../js/res_stats.js'); ?>"></script>
