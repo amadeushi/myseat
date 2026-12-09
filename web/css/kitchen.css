@@ -426,6 +426,17 @@ p.ksd-note { margin-top: 8px; }
 .ks-board.is-rows2 .ks-tag { font-size: 14px; padding: 0 8px; }
 .ks-board.is-rows2 .ks-actions { grid-row: 4; margin: 6px 0 4px; }
 .ks-board.is-rows2 .ks-done { min-height: 52px; font-size: 21px; }
+/* a tap counts at once, without waiting for a second tap that never has to come */
+.k-go, .k-icon { touch-action: manipulation; }
+/* "Fertig" tapped: the report waits 4 seconds (a bar fills), "Rückgängig" beside it stops it. The button itself ignores taps, so a habitual second tap cannot take the report back. */
+.ks-actions.is-pending { grid-template-columns: minmax(0, 1fr); }
+.ks-done.is-sending { position: relative; overflow: hidden; isolation: isolate; background: var(--surface); color: var(--text); border: 2px solid var(--gold); font-size: 22px; white-space: nowrap; }
+.ks-done.is-sending small { display: block; font-size: 13px; font-weight: 700; opacity: 0.85; }
+.ks-done.is-sending.is-sent { pointer-events: none; }
+.ks-done.is-sending::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--gold); opacity: 0.4; transform-origin: left; animation: ks-fill 4s linear forwards; animation-delay: var(--ks-skip, 0s); }
+.ks-done.is-sending.is-sent::before { animation: none; }
+@keyframes ks-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .ks-done.is-sending::before { animation: none; transform: scaleX(0.5); } }
 .ks-board.is-rows2 .ks-bon.k-icon, .ks-board.is-rows2 .ks-zoom.k-icon { height: 52px; width: 50px; }
 .ks-board.is-rows2 .ks-items { grid-row: 5; min-height: 0; }
 .ks-board.is-rows2 .ks-onote { grid-row: 6; margin-top: 6px; font-size: 20px; padding: 4px 10px; }

@@ -168,6 +168,10 @@ if ($op === 'status') {
 	$refund = ($to === 'cancelled' && $order['payment_method'] === 'mollie' && $order['payment_status'] === 'paid') ? shop_money((int)$order['total_cents']) : '';
 	so_out(array('ok' => true, 'refund' => $refund));
 }
+if ($op === 'reopen') {   // the kitchen monitor's Erledigt list: an order reported finished by mistake goes back to the board
+	require_once('../classes/shop_reopen.class.php');
+	so_out(shop_kitchen_reopen($id, $who));
+}
 if ($op === 'tour_remove') {
 	so_out(shop_tour_remove($id, $who));
 }

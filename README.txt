@@ -52,6 +52,23 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-09 == mySeat v6.98.1 == amadeushi - http://github.com/amadeushi/myseat
+- Kuechenmonitor: "Fertig" braucht nur noch einen Tipp. Die Rueckfrage "Wirklich
+  fertig?" mit dem zweiten Tipp ist weg (ein Tipp, der zu spaet kam oder bei einer
+  Neuzeichnung der Karte verloren ging, zaehlte nicht). Stattdessen wartet die
+  Meldung 4 Sekunden, der Knopf zeigt einen Balken und "Rueckgaengig". In den
+  ersten 0,7 Sekunden reagiert er nicht, ein gewohnter zweiter Tipp nimmt also
+  nichts zurueck. Der Gast bekommt seine Nachricht erst beim Absenden. Wird die
+  Seite in dieser Zeit verlassen, geht die Meldung sofort raus.
+- Kuechenmonitor, Liste "Erledigt": neuer Knopf "Zurueck in die Kueche" (wenn man eine
+  Bestellung die 4 Sekunden lang nicht zurueckgenommen hat). Er erscheint bei Bestellungen
+  im Status "fertig" und holt sie ohne Rueckfrage aufs Board (Status "angenommen"). Nicht
+  moeglich, sobald ein Fahrer die Lieferung hat, sie unterwegs oder abgeschlossen ist.
+  Der Gast bekommt dabei keine zweite "angenommen"-Nachricht; was er als "abholbereit"
+  schon erhalten hat, laesst sich nicht zurueckholen (der Monitor weist darauf hin).
+  Eine Tour, zu der die Bestellung gehoerte, wird fuer sie aufgeloest. Neue Datei
+  web/classes/shop_reopen.class.php, neuer Aufruf op=reopen in web/ajax/shop_orders.php.
+
 2026-12-08 == mySeat v6.98.0 == amadeushi - http://github.com/amadeushi/myseat
 - Kasse: wer Tag oder Uhrzeit waehlt, bestellt zur Wunschzeit. Bisher ging die
   Bestellung als "so schnell wie moeglich" raus, wenn der Punkt "Zu einer

@@ -114,6 +114,14 @@
 		var actions = '<div class="ks-actions"><button type="button" class="k-go ks-done" data-done="' + o.id + '">Fertig</button><button type="button" class="k-icon ks-bon" data-bon="' + o.id + '" aria-label="Bon drucken" title="Bon drucken">' + ICON_PRINT + '</button><button type="button" class="k-icon ks-zoom" data-zoom="' + o.id + '" aria-pressed="' + (fit[o.id] ? 'true' : 'false') + '" aria-label="Ganze Bestellung zeigen" title="Ganze Bestellung zeigen">' + ICON_ZOOM + '</button></div>';
 		// a bon of a tour: the big time sits in the frame of the tour, here only the own time and the tour time; a bon already reported finished waits dimmed for the others
 		if (o.tour && o.tour_wait) { actions = '<div class="ks-actions"><button type="button" class="k-go ks-done" disabled>Fertig gemeldet</button><button type="button" class="k-icon ks-bon" data-bon="' + o.id + '" aria-label="Bon drucken" title="Bon drucken">' + ICON_PRINT + '</button></div>'; }
+		// tapped once: the report waits a few seconds, so a mistaken tap can be taken back (the guest gets his message only when it is sent). The button itself does nothing now, the way back is its own button.
+		var wait = pend[o.id];
+		if (wait) {
+			// one button in the same place (no jump of the card): it shows the bar filling and is the way back; the first 0.7 s it ignores taps, so a habitual second tap does not take the report back
+			actions = '<div class="ks-actions is-pending"><button type="button" class="k-go ks-done is-sending' + (wait.sent ? ' is-sent' : '') + '"' +
+				(wait.sent ? ' tabindex="-1" aria-disabled="true"><small>Wird gemeldet …</small></button></div>'
+					: ' data-undo="' + o.id + '" style="--ks-skip:-' + ((Date.now() - wait.at) / 1000).toFixed(2) + 's"><small>Wird gemeldet …</small>Rückgängig</button></div>');
+		}
 		var tourInfo = o.tour ? '<p class="ks-was">' + (o.tour_wait ? 'wartet auf ' + esc(o.wait_for) : 'vorher raus ' + esc(o.was) + ' \u2192 Tour ' + esc(o.out)) + '</p>' : '';
 		return '<article class="ks-card' + (acked[o.id] ? '' : ' is-fresh') + (late ? ' is-late' : '') + (o.arrived ? ' is-here' : '') + (fit[o.id] ? ' is-fit' : '') + (o.tour_wait ? ' is-wait' : '') + '" data-id="' + o.id + '"><header class="ks-head"><span class="ks-no">#' + o.day_no + '</span><div class="ks-chips"><span class="k-type ' + esc(o.type) + '">' + (o.type === 'delivery' ? 'Lieferung' : 'Abholung') + '</span>' +
 			(o.source === 'lieferando' ? '<span class="k-badge lief">Lieferando</span>' : '') + (o.source === 'uber_eats' ? '<span class="k-badge uber">Uber Eats</span>' : '') + (o.source === 'chat' ? '<span class="k-badge chat">Chat</span>' : '') +
@@ -130,6 +138,7 @@
 	// node) and reset the scroll position inside any card's item list, the instant ANY other order changed -
 	// including the frequent, routine case of simply acking one card. Same fix as disposition.js this session.
 	var cardNodes = {}, cardSig = {};
+	var pend = {}, HOLD = 4000; // order id -> { at, t, sent }: "Fertig" tapped, report not sent yet
 	// shrink the dish list in steps until it fits the room the column has; at MIN_ZOOM it stops and the list scrolls again
 	function fitCard(c) {
 		var box = c.querySelector('.ks-items'), list = c.querySelector('.ks-list'), btn = c.querySelector('[data-zoom]'); if (!box || !list) { return; }
@@ -173,7 +182,7 @@
 			if (board.firstElementChild && board.firstElementChild.classList.contains('ks-empty')) { board.innerHTML = ''; }
 			shown.forEach(function (o) {
 				liveIds[o.id] = true;
-				var sig = JSON.stringify(o) + '|' + (acked[o.id] ? 1 : 0);
+				var sig = JSON.stringify(o) + '|' + (acked[o.id] ? 1 : 0) + '|' + (pend[o.id] ? (pend[o.id].sent ? 2 : 1) : 0);
 				if (!cardNodes[o.id] || cardSig[o.id] !== sig) {
 					var tmp = document.createElement('div'); tmp.innerHTML = card(o);
 					var fresh = tmp.firstElementChild;
@@ -230,7 +239,7 @@
 						return '<div class="ksd-item"><span class="ksd-pos">Pos ' + (i + 1) + '</span><span class="ksd-t"><b>' + it.qty + '×</b> ' + esc(it.title) + (it.variation ? '<span class="ksd-sub">' + esc(it.variation) + '</span>' : '') +
 							it.options.map(function (op) { return '<span class="ksd-sub">+ ' + esc(op) + '</span>'; }).join('') + (it.note ? '<span class="ksd-note">' + esc(it.note) + '</span>' : '') + '</span></div>';
 					}).join('') + (o.note ? '<p class="ksd-note">' + esc(o.note) + '</p>' : '') +
-						'<div class="ksd-acts"><button type="button" class="k-btn" data-dbon="' + o.id + '">Küchenbon</button>' + (o.type === 'delivery' ? '<button type="button" class="k-btn" data-dfull="' + o.id + '">Lieferzettel</button>' : '') + '</div></div>';
+						'<div class="ksd-acts">' + (o.status === 'ready' ? '<button type="button" class="k-btn ksd-back" data-dback="' + o.id + '">Zurück in die Küche</button>' : '') + '<button type="button" class="k-btn" data-dbon="' + o.id + '">Küchenbon</button>' + (o.type === 'delivery' ? '<button type="button" class="k-btn" data-dfull="' + o.id + '">Lieferzettel</button>' : '') + '</div></div>';
 				}
 				return row + '</li>';
 			}).join('') + '</ul>';
@@ -239,6 +248,17 @@
 	}
 	$('#ks-done').addEventListener('click', function (ev) {
 		var op = ev.target.closest('[data-dopen]'); if (op) { var id = +op.dataset.dopen; doneOpen = doneOpen === id ? 0 : id; doneSig = ''; renderDone(); return; }
+		var bk = ev.target.closest('[data-dback]');
+		if (bk) { // reported finished by mistake: one tap brings it back to the board (no question, it can be reported again)
+			if (bk.disabled) { return; }
+			bk.disabled = true; bk.textContent = 'Wird zurückgeholt …';
+			var fd = new FormData(); fd.append('op', 'reopen'); fd.append('token', TOKEN); fd.append('id', bk.dataset.dback);
+			fetch('ajax/shop_orders.php', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
+				if (!r.ok) { notify(r.error || 'Das hat nicht geklappt.'); bk.disabled = false; bk.textContent = 'Zurück in die Küche'; return; }
+				doneOpen = 0; doneSig = ''; notify('Zurück in der Küche.' + (r.told ? ' ' + r.told : '')); load();
+			}).catch(function () { notify('Das hat nicht geklappt. Bitte noch einmal tippen.'); bk.disabled = false; bk.textContent = 'Zurück in die Küche'; });
+			return;
+		}
 		var b = ev.target.closest('[data-dbon],[data-dfull]'); if (!b) { return; }
 		var full = !!b.dataset.dfull; MonitorPrint.slip(+(full ? b.dataset.dfull : b.dataset.dbon), full, TOKEN);
 		var t = b.textContent; b.textContent = 'Gesendet'; setTimeout(function () { b.textContent = t; }, 2500);
@@ -315,6 +335,7 @@
 			Object.keys(unseen).forEach(function (k) { if (ids.indexOf(+k) < 0) { delete unseen[k]; } });
 			Object.keys(acked).forEach(function (k) { if (ids.indexOf(+k) < 0) { delete acked[k]; } }); saveAcked();
 			Object.keys(fit).forEach(function (k) { if (ids.indexOf(+k) < 0) { delete fit[k]; } }); saveFit();
+			Object.keys(pend).forEach(function (k) { if (ids.indexOf(+k) < 0 || (pend[k].sent && Date.now() - pend[k].at > 30000)) { delete pend[k]; } });
 			// a pickup guest tapped "Ich bin da" while the order is still in the kitchen: ring once
 			var arr = r.orders.filter(function (o) { return o.arrived; }).map(function (o) { return o.id; });
 			var arrNew = arrivedSeen !== null && arr.some(function (id) { return arrivedSeen.indexOf(id) < 0; });
@@ -334,18 +355,26 @@
 		var zm = ev.target.closest('[data-zoom]');
 		if (zm) { if (fit[id]) { delete fit[id]; } else { fit[id] = 1; } saveFit(); c.classList.toggle('is-fit', !!fit[id]); fitCard(c); return; }
 		var bon = ev.target.closest('[data-bon]'); if (bon) { MonitorPrint.slip(id, false, TOKEN); return; }
-		var done = ev.target.closest('[data-done]');
-		if (done) {
-			// a second tap within 4 seconds finishes: no dialog, works in full screen
-			if (!done.dataset.armed) { done.dataset.armed = '1'; done.textContent = 'Wirklich fertig?'; setTimeout(function () { done.dataset.armed = ''; done.textContent = 'Fertig'; }, 4000); return; }
-			done.disabled = true;
-			var fd = new FormData(); fd.append('op', 'status'); fd.append('token', TOKEN); fd.append('id', id); fd.append('status', 'ready');
-			fetch('ajax/shop_orders.php', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
-				if (!r.ok) { notify(r.error || 'Das hat nicht geklappt.'); }
-				else if (autoPrint) { var po = orders.filter(function (x) { return x.id === id; })[0]; MonitorPrint.slip(id, !!po && po.type === 'delivery', TOKEN); } // finished: the delivery slip for a delivery, the slip for a pickup
-				load();
-			}).catch(function () { notify('Das hat nicht geklappt.'); done.disabled = false; });
+		var back = ev.target.closest('[data-undo]');
+		if (back) { if (pend[id] && !pend[id].sent && Date.now() - pend[id].at > 700) { clearTimeout(pend[id].t); delete pend[id]; render(); } return; }
+		// one tap: no question, no second tap. The report goes out after HOLD ms, "Rückgängig" stops it before that.
+		if (ev.target.closest('[data-done]')) {
+			if (pend[id]) { return; }
+			pend[id] = { at: Date.now(), sent: false, t: setTimeout(function () { sendReady(id); }, HOLD) };
+			render();
 		}
 	});
+	function sendReady(id, keep) {
+		var p = pend[id]; if (!p || p.sent) { return; }
+		clearTimeout(p.t); p.sent = true; if (!keep) { render(); }
+		var fd = new FormData(); fd.append('op', 'status'); fd.append('token', TOKEN); fd.append('id', id); fd.append('status', 'ready');
+		fetch('ajax/shop_orders.php', { method: 'POST', body: fd, credentials: 'same-origin', keepalive: !!keep }).then(function (r) { return r.json(); }).then(function (r) {
+			if (!r.ok) { notify(r.error || 'Das hat nicht geklappt.'); delete pend[id]; render(); return; }
+			if (autoPrint) { var po = orders.filter(function (x) { return x.id === id; })[0]; MonitorPrint.slip(id, !!po && po.type === 'delivery', TOKEN); } // finished: the delivery slip for a delivery, the slip for a pickup
+			load(); // the card goes away with the next load (pend is cleared there)
+		}).catch(function () { notify('Das hat nicht geklappt. Bitte noch einmal tippen.'); delete pend[id]; render(); });
+	}
+	// the page is left (reload, other tab) while a report waits: send it now, it was tapped
+	window.addEventListener('pagehide', function () { Object.keys(pend).forEach(function (k) { sendReady(+k, true); }); });
 	load(); setInterval(load, 5000); setInterval(function () { if (orders.length) { render(); } }, 30000);
 })();
