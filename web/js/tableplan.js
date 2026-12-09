@@ -405,7 +405,28 @@
 		st.confirm = { message: message, onYes: onYes };
 		render();
 	}
+	// no question: the action runs after four seconds and the button is the way back (a late second tap on "Ja, wirklich" used to be lost).
+	// The first 0.7 s the button ignores taps, so a habitual second tap does not take it back.
+	function doWithUndo(message, onYes) {
+		var c = st.confirm = { message: message, onYes: onYes, undo: true, left: 4, at: Date.now() };
+		c.timer = setInterval(function () {
+			if (st.confirm !== c) { clearInterval(c.timer); return; } // another panel took over
+			c.left -= 1;
+			if (c.left > 0) { render(); return; }
+			clearInterval(c.timer); st.confirm = null; render(); onYes();
+		}, 1000);
+		render();
+	}
 	function renderConfirmPanel() {
+		if (st.confirm.undo) {
+			var c = st.confirm;
+			panel.appendChild(el('h3', { text: 'Wird ausgeführt …' }));
+			panel.appendChild(el('p', { text: c.message }));
+			panel.appendChild(el('div', { 'class': 'tp-actions' }, [
+				btn('Rückgängig (' + c.left + ')', 'button_dark', function () { if (Date.now() - c.at < 700) { return; } clearInterval(c.timer); st.confirm = null; render(); })
+			]));
+			return;
+		}
 		panel.appendChild(el('h3', { text: 'Bitte bestätigen' }));
 		panel.appendChild(el('p', { text: st.confirm.message }));
 		panel.appendChild(el('div', { 'class': 'tp-actions' }, [
@@ -619,7 +640,7 @@
 		mode.addEventListener('change', function () {
 			var want = mode.value;
 			if (want === 'tables') {
-				askConfirm('Ab sofort entscheidet der Tischplan, welche Zeiten Gäste online buchen können. Die Sitzplatz- und Tischgrenzen des Outlets gelten online nicht mehr.\n\nJetzt umschalten?', function () { applyAvailabilityMode(want); });
+				doWithUndo('Ab sofort entscheidet der Tischplan, welche Zeiten Gäste online buchen können. Die Sitzplatz- und Tischgrenzen des Outlets gelten online nicht mehr.', function () { applyAvailabilityMode(want); });
 				return;
 			}
 			applyAvailabilityMode(want);
@@ -827,7 +848,7 @@
 			say('Der Bereich enthält noch Tische - bitte zuerst löschen oder in einen anderen Bereich verschieben', true);
 			return;
 		}
-		askConfirm('Bereich „' + a.area_name + '“ wirklich löschen?', function () {
+		doWithUndo('Bereich „' + a.area_name + '“ wird gelöscht.', function () {
 			api('area_delete', { area_id: a.area_id }).then(function (r) {
 				if (!r.ok) { say(r.error || 'Löschen fehlgeschlagen', true); return; }
 				st.areas = normAreas(r.areas);
@@ -875,7 +896,7 @@
 	}
 
 	function removeTable(t) {
-		askConfirm('Tisch „' + t.table_name + '“ wirklich löschen? Zuweisungen und Verbindungen gehen verloren.', function () {
+		doWithUndo('Tisch „' + t.table_name + '“ wird gelöscht. Zuweisungen und Verbindungen gehen verloren.', function () {
 			api('table_delete', { table_id: t.table_id }).then(function (r) {
 				if (!r.ok) { say(r.error || 'Löschen fehlgeschlagen', true); return; }
 				st.tables = st.tables.filter(function (x) { return x.table_id !== t.table_id; });

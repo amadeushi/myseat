@@ -49,9 +49,18 @@
 		toastTimer = setTimeout(() => { el.hidden = true; }, 7000);
 	}
 	function armable(btn, confirmText, idleText, go) {
+		// one tap does it after four seconds; the button counts down and is the way back. The first 0.7 s it ignores taps (a habitual second tap must not take it back).
 		btn.addEventListener('click', () => {
-			if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = confirmText; setTimeout(() => { btn.dataset.armed = ''; btn.textContent = idleText; }, 4000); return; }
-			go(btn);
+			if (btn.dataset.pend) {
+				if (Date.now() - (+btn.dataset.pendAt) < 700) { return; }
+				clearInterval(+btn.dataset.pend); delete btn.dataset.pend; btn.textContent = idleText; return;
+			}
+			let n = 4; btn.dataset.pendAt = String(Date.now()); btn.textContent = 'Rückgängig (' + n + ')';
+			btn.dataset.pend = String(setInterval(() => {
+				n -= 1;
+				if (n > 0) { btn.textContent = 'Rückgängig (' + n + ')'; return; }
+				clearInterval(+btn.dataset.pend); delete btn.dataset.pend; btn.textContent = 'Wird ausgeführt …'; go(btn);
+			}, 1000));
 		});
 	}
 

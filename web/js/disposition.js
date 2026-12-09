@@ -281,8 +281,22 @@
 		if (tt) { tourPost({ op: 'tour_time', letter: tt.dataset.tourL, time: tt.dataset.tourT }); return; }
 		if (st) { var inp = document.querySelector('[data-tour-time="' + st.dataset.tourSet + '"]'); if (inp && inp.value) { delete tourTime[st.dataset.tourSet]; tourPost({ op: 'tour_time', letter: st.dataset.tourSet, time: inp.value }); } return; }
 		if (ou) { post({ op: 'tour_remove', id: ou.dataset.tourOut }).then(function (r) { if (!r.ok) { notify(r.error || 'Das hat nicht geklappt.'); } load(); }).catch(function () { notify('Das hat nicht geklappt.'); }); return; }
-		if (rd) { if (!rd.dataset.armed) { var orig = rd.textContent; rd.dataset.armed = '1'; rd.textContent = 'Wirklich die ganze Tour?'; setTimeout(function () { rd.dataset.armed = ''; rd.textContent = orig; }, 4000); return; } { post({ op: 'tour_ready', letter: rd.dataset.tourReady }).then(function (r) { if (!r.ok) { notify(r.error || 'Das hat nicht geklappt.'); } load(); }).catch(function () { notify('Das hat nicht geklappt.'); }); } }
+		if (rd) { undoTap(rd, rd.dataset.idle || (rd.dataset.idle = rd.textContent), function () { post({ op: 'tour_ready', letter: rd.dataset.tourReady }).then(function (r) { if (!r.ok) { notify(r.error || 'Das hat nicht geklappt.'); } load(); }).catch(function () { notify('Das hat nicht geklappt.'); }); }); }
 	});
+	// one tap does it, after four seconds: the button counts down and is the way back (no question that a late second tap would answer wrongly).
+	// The first 0.7 s it ignores taps, so a habitual second tap does not take it back.
+	function undoTap(btn, idle, go) {
+		if (btn.dataset.pend) {
+			if (Date.now() - (+btn.dataset.pendAt) < 700) { return; }
+			clearInterval(+btn.dataset.pend); delete btn.dataset.pend; btn.textContent = idle; return;
+		}
+		var n = 4; btn.dataset.pendAt = String(Date.now()); btn.textContent = 'Rückgängig (' + n + ')';
+		btn.dataset.pend = String(setInterval(function () {
+			n -= 1;
+			if (n > 0) { btn.textContent = 'Rückgängig (' + n + ')'; return; }
+			clearInterval(+btn.dataset.pend); delete btn.dataset.pend; btn.textContent = 'Wird ausgeführt …'; go();
+		}, 1000));
+	}
 
 	function moreHtml(o) {
 		return '<span class="k-icons">' + origBtn(o) + (dueEditable(o) ? '<button type="button" class="k-icon" data-due-open="' + o.id + '" aria-label="' + (o.type === 'delivery' ? 'Lieferzeit' : 'Abholzeit') + ' ändern" title="' + (o.type === 'delivery' ? 'Lieferzeit' : 'Abholzeit') + ' ändern">' + ICON_CLOCK + '</button>' : '') + (addrEditable(o) ? '<button type="button" class="k-icon" data-addr-open="' + o.id + '" aria-label="Adresse bearbeiten" title="Adresse bearbeiten">' + ICON_PIN + '</button>' : '') + '<button type="button" class="k-icon" data-bon="' + o.id + '" aria-label="Lieferschein drucken" title="Lieferschein drucken">' + ICON_PRINT + '</button>' +
@@ -779,12 +793,13 @@
 		}
 		var rel = ev.target.closest('[data-release]');
 		if (rel) {
-			if (!rel.dataset.armed) { rel.dataset.armed = '1'; rel.textContent = 'Wirklich zurückgeben?'; setTimeout(function () { rel.dataset.armed = ''; rel.textContent = 'Zurück in den Pool'; }, 4000); return; }
-			rel.disabled = true;
-			post({ op: 'release_to_pool', id: rel.dataset.release }).then(function (r) {
-				if (!r.ok) { notify(r.error || 'Das hat nicht geklappt.'); }
-				load();
-			}).catch(function () { notify('Das hat nicht geklappt. Bitte versuche es noch einmal.'); rel.disabled = false; });
+			undoTap(rel, 'Zurück in den Pool', function () {
+				rel.disabled = true;
+				post({ op: 'release_to_pool', id: rel.dataset.release }).then(function (r) {
+					if (!r.ok) { notify(r.error || 'Das hat nicht geklappt.'); }
+					load();
+				}).catch(function () { notify('Das hat nicht geklappt. Bitte versuche es noch einmal.'); rel.disabled = false; rel.textContent = 'Zurück in den Pool'; });
+			});
 			return;
 		}
 		var b = ev.target.closest('.k-go[data-act]'); if (!b) { return; }

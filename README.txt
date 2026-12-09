@@ -52,6 +52,17 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-09 == mySeat v6.98.2 == amadeushi - http://github.com/amadeushi/myseat
+- Disposition, Fahrerkarte und Kasse: die Rueckfragen "Wirklich zurueckgeben?",
+  "Wirklich die ganze Tour?" und "Wirklich zurücknehmen?" sind weg. Ein Tipp genuegt,
+  der Knopf zaehlt 4 Sekunden herunter ("Rueckgaengig (3)") und fuehrt es dann aus; ein
+  Tipp darauf in dieser Zeit bricht ab. In der ersten 0,7 Sekunde reagiert er nicht, ein
+  gewohnter zweiter Tipp loest also nichts zurueck. "Wirklich ablehnen?" bleibt
+  (der Gast bekommt dabei eine Nachricht).
+- Tischplan: Bereich oder Tisch loeschen und das Umschalten auf "Tischplan entscheidet"
+  fragen nicht mehr "Ja, wirklich", sondern laufen nach 4 Sekunden mit "Rueckgaengig (n)".
+  "Trotzdem zuweisen?" bei Warnungen bleibt (dort muss die Warnung gelesen werden).
+
 2026-12-09 == mySeat v6.98.1 == amadeushi - http://github.com/amadeushi/myseat
 - Kuechenmonitor: "Fertig" braucht nur noch einen Tipp. Die Rueckfrage "Wirklich
   fertig?" mit dem zweiten Tipp ist weg (ein Tipp, der zu spaet kam oder bei einer

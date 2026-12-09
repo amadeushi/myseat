@@ -838,15 +838,24 @@
 	}
 	function undo(id, btn) {
 		btn.disabled = true;
-		post('cancel', { id: id }).then(function (r) { if (r.ok) { $('#kx-done').hidden = true; setMsg('Die Bestellung wurde zurückgenommen.', 'ok'); loadRecent(); } else { setMsg(r.error || 'Das hat nicht geklappt.', 'error'); btn.disabled = false; } }).catch(function () { btn.disabled = false; setMsg('Keine Verbindung.', 'error'); });
+		post('cancel', { id: id }).then(function (r) { if (r.ok) { $('#kx-done').hidden = true; setMsg('Die Bestellung wurde zurückgenommen.', 'ok'); loadRecent(); } else { setMsg(r.error || 'Das hat nicht geklappt.', 'error'); btn.disabled = false; btn.textContent = 'Zurücknehmen'; } }).catch(function () { btn.disabled = false; btn.textContent = 'Zurücknehmen'; setMsg('Keine Verbindung.', 'error'); });
 	}
 	$('#kx-done').addEventListener('click', function (ev) {
 		if (ev.target.closest('[data-next]')) { this.hidden = true; f.elements.phone.focus(); return; }
 		var u = ev.target.closest('[data-undo]'); if (u) { armed(u, 'Wirklich zurücknehmen?', 'Zurücknehmen', function () { undo(+u.dataset.undo, u); }); }
 	});
 	function armed(btn, confirmText, idleText, go) {
-		if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = confirmText; setTimeout(function () { btn.dataset.armed = ''; btn.textContent = idleText; }, 4000); return; }
-		go();
+		// one tap does it after four seconds; the button counts down and is the way back. The first 0.7 s it ignores taps (a habitual second tap must not take it back).
+		if (btn.dataset.pend) {
+			if (Date.now() - (+btn.dataset.pendAt) < 700) { return; }
+			clearInterval(+btn.dataset.pend); delete btn.dataset.pend; btn.textContent = idleText; return;
+		}
+		var n = 4; btn.dataset.pendAt = String(Date.now()); btn.textContent = 'Rückgängig (' + n + ')';
+		btn.dataset.pend = String(setInterval(function () {
+			n -= 1;
+			if (n > 0) { btn.textContent = 'Rückgängig (' + n + ')'; return; }
+			clearInterval(+btn.dataset.pend); delete btn.dataset.pend; btn.textContent = 'Wird ausgeführt …'; go();
+		}, 1000));
 	}
 	function loadRecent() {
 		get('recent').then(function (r) {
