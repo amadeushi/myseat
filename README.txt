@@ -52,6 +52,14 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-14 == mySeat v6.98.3 == amadeushi - http://github.com/amadeushi/myseat
+- Reservierung bearbeiten: das Datum steht jetzt oben als normales Datumsfeld und ist
+  direkt aenderbar (vorher versteckt unter "Details", nach der Auswahl zeigte es weiter
+  das alte Datum). Beim Wechsel des Tages werden die freien Tische neu geladen; bisher
+  gewaehlte Tische, die am neuen Tag nicht frei sind, werden abgewaehlt (Hinweis).
+  Die Uhrzeitenliste richtet sich weiter nach den Oeffnungszeiten des alten Tages.
+  Der Gast wird nicht automatisch informiert.
+
 2026-12-09 == mySeat v6.98.2 == amadeushi - http://github.com/amadeushi/myseat
 - Disposition, Fahrerkarte und Kasse: die Rueckfragen "Wirklich zurueckgeben?",
   "Wirklich die ganze Tour?" und "Wirklich zurücknehmen?" sind weg. Ein Tipp genuegt,

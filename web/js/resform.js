@@ -179,13 +179,27 @@
 				.then(function (r) {
 					if (!r.ok) { setMsg(r.error || 'Tische konnten nicht geladen werden', 'is-warn'); return; }
 					st.data = r;
+					// after a change of day: tables that are not free on the new day are let go (saving would carry them over without asking)
+					var dropped = false;
+					if (st.dayMoved) {
+						st.dayMoved = false;
+						Object.keys(st.sel).forEach(function (k) { var t = tableById(k); if (st.sel[k] && (!t || t.state !== 'free')) { delete st.sel[k]; dropped = true; } });
+					}
 					st.selAny = anySelected();
 					fillAreas(); syncInputs(); render();
+					if (dropped) { setMsg('Am neuen Tag sind nicht alle bisherigen Tische frei. Bitte Tische prüfen.', 'is-warn'); }
 				}, function () { setMsg('Server nicht erreichbar', 'is-warn'); });
 		};
 		var later = function () { clearTimeout(st.timer); st.timer = setTimeout(load, 200); };
 
 		timeSel.addEventListener('change', later);
+		var dayInput = byId('reservation_date'); // edit form: the day can be moved, the free tables belong to the new one
+		if (dayInput && dayInput.type === 'date') {
+			dayInput.addEventListener('change', function () {
+				if (!dayInput.value) { return; }
+				box.setAttribute('data-date', dayInput.value); st.dayMoved = true; later();
+			});
+		}
 		pax.addEventListener('input', later);
 		pax.addEventListener('change', later);
 		areaSel.addEventListener('change', function () { st.area = parseInt(areaSel.value, 10) || 0; render(); });

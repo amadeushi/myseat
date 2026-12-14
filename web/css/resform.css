@@ -16,7 +16,7 @@
 	text-transform: uppercase; color: var(--text-muted, #a89e8c); float: none; width: auto;
 }
 .rsv-form .rsv-check, .rsv-form .rsv-inline label { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 400; color: var(--text, #f3ede1); display: inline-flex; gap: 8px; align-items: center; margin: 0; }
-.rsv-form input[type=text], .rsv-form input[type=tel], .rsv-form input[type=email], .rsv-form select, .rsv-form textarea {
+.rsv-form input[type=text], .rsv-form input[type=tel], .rsv-form input[type=email], .rsv-form input[type=date], .rsv-form select, .rsv-form textarea {
 	width: 100% !important; box-sizing: border-box; min-height: 46px; padding: 10px 14px; font-size: 16px; margin: 0;
 	position: static; top: auto; float: none;
 }

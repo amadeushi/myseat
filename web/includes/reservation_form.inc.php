@@ -23,8 +23,8 @@ $rsv_pick_date = date('Y-m-d', strtotime($row->reservation_date));
 
 		<div class="rsv-grid rsv-grid-top">
 			<div class="rsv-field">
-				<label><?php echo rt('date'); ?></label>
-				<div class="rsv-static"><?php echo date($general['datepickerformat'], strtotime($row->reservation_date)); ?></div>
+				<label for="reservation_date"><?php echo rt('date'); ?> *</label>
+				<input type="date" name="reservation_date" id="reservation_date" class="required" required title=" " value="<?php echo $rsv_pick_date; ?>"/>
 			</div>
 			<div class="rsv-field">
 				<label for="reservation_time"><?php echo rt('time'); ?> *</label>
@@ -81,14 +81,6 @@ $rsv_pick_date = date('Y-m-d', strtotime($row->reservation_date));
 		<details class="rsv-details" id="rsv-details">
 			<summary><?php echo rt('details'); ?></summary>
 			<div class="rsv-grid rsv-grid-details">
-				<div class="rsv-field">
-					<label><?php echo _date; ?></label>
-					<div class="date dategroup">
-						<div class="text" id="datetext"><?php echo date($general['datepickerformat'],strtotime($row->reservation_date));?></div>
-						<input type="text" id="ev_datepicker"/>
-						<input type="hidden" name="reservation_date" id="event_date" value="<?php echo date('Y-m-d',strtotime($row->reservation_date));?>"/>
-					</div>
-				</div>
 				<div class="rsv-field">
 					<label><?php echo _move_reservation_to; ?></label>
 					<?php outletList($_SESSION['outletID'],'enabled','reservation_outlet_id'); ?>
