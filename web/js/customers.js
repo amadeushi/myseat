@@ -11,7 +11,7 @@
 	function dm(s) { return s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' : ''; }
 	function ago(s) { if (!s) { return ''; } var d = Math.floor((Date.now() - new Date(s.slice(0, 10) + 'T12:00:00').getTime()) / 864e5); return d <= 0 ? 'heute' : (d === 1 ? 'gestern' : 'vor ' + d + ' Tagen'); }
 	var VIEWS = [['all', 'Alle'], ['regular', 'Stammgäste'], ['new', 'Neu'], ['sleeping', 'Schlafend'], ['almost', 'Stempel fast voll'], ['voucher', 'Gutschein offen'], ['account', 'Mit Konto'], ['note', 'Mit Hinweis'], ['problem', 'Auffällig']];
-	var FLAGS = { stamm: 'Stammgast', vip: 'VIP', allergie: 'Allergie', vorsicht: 'Vorsicht', passend: 'Nur passend bar' };
+	var FLAGS = { stamm: 'Stammgast', vip: 'VIP', allergie: 'Allergie', vorsicht: 'Vorsicht', passend: 'Nur passend bar', ohnestempel: 'Am Telefon nicht stempeln' };
 	var STATUS = { new: 'neu', accepted: 'angenommen', preparing: 'in der Küche', ready: 'fertig', delivering: 'unterwegs', done: 'erledigt', cancelled: 'storniert', failed: 'fehlgeschlagen' };
 	var REASONS = ['Kulanz', 'Reklamation', 'Korrektur', 'Sonstiges'];
 	var S = { notify: true, stampBase: 0, editStamp: 0, editBase: 0, view: 'all', q: '', rows: [], total: 0, counts: {}, unassigned: 0, sel: null, card: null, panel: '', draft: null, reason: '', amount: 0, amtTxt: '', sbTxt: '', days: 30, kb: -1 }, listSeq = 0, cardSeq = 0, msgTimer = null;

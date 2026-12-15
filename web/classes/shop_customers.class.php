@@ -10,7 +10,26 @@ require_once __DIR__.'/shop.class.php';
 require_once __DIR__.'/shop_account.class.php';
 
 function shop_cust_flag_labels() {
-	return array('stamm' => 'Stammgast', 'vip' => 'VIP', 'allergie' => 'Allergie', 'vorsicht' => 'Vorsicht', 'passend' => 'Nur passend bar');
+	return array('stamm' => 'Stammgast', 'vip' => 'VIP', 'allergie' => 'Allergie', 'vorsicht' => 'Vorsicht', 'passend' => 'Nur passend bar', 'ohnestempel' => 'Am Telefon nicht stempeln');
+}
+
+// the till switches the automatic stamps of a phone number off or on; works for a number without any order, too (the mark then lies on the phone key)
+function shop_cust_stamp_optout($phone, $off, $by) {
+	$k = shop_coupon_guest_keys($phone, '');
+	if ($k[0] === '') { return array('ok' => false, 'error' => 'Dafür braucht es eine Telefonnummer.'); }
+	$c = shop_cust_by_phone($phone);
+	if ($c) { $note = $c['note']; $flags = $c['flags']; $id = $c['id']; }
+	else {
+		$r = fb_row("SELECT note, flags FROM ".fb_t('tp_shop_customer_notes')." WHERE ckey = ?", 's', array($k[0]));
+		$note = $r ? (string)$r['note'] : ''; $flags = $r ? array_filter(explode(',', (string)$r['flags'])) : array(); $id = $k[0];
+	}
+	$flags = array_values(array_diff($flags, array('ohnestempel')));
+	if ($off) { $flags[] = 'ohnestempel'; }
+	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_notes')." WHERE ckey IN (".shop_cust_in($c ? $c['keys'] : array($k[0])).")");
+	if ($note !== '' || $flags) { fb_exec("INSERT INTO ".fb_t('tp_shop_customer_notes')." (ckey, note, flags, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", 'sssss', array($id, $note, implode(',', $flags), date('Y-m-d H:i:s'), mb_substr((string)$by, 0, 60))); }
+	shop_cust_log($id, 'note', $off ? 'Stempel am Telefon abgeschaltet' : 'Stempel am Telefon wieder an', $by);
+	shop_cust_index(true);
+	return array('ok' => true, 'off' => (bool)$off);
 }
 
 function shop_cust_uf_find(&$p, $k) {

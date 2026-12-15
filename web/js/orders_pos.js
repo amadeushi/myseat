@@ -8,7 +8,7 @@
 	var page = document.getElementById('pos-page'); if (!page) { return; }
 	var TOKEN = page.dataset.token;
 	var catalog = [], cart = [], activeCat = null, seenCalls = {};
-	var S = { vch: false, disc: false, discWhy: '', sur: 0, surWhy: '', panel: '', quote: null, when: null, zone: null, zoneErr: '', customer: null, popular: [], payWith: 0, prefilled: false };
+	var S = { vch: true, disc: false, discWhy: '', sur: 0, surWhy: '', panel: '', quote: null, when: null, zone: null, zoneErr: '', customer: null, popular: [], payWith: 0, prefilled: false };
 	var f = document.getElementById('pos-form');
 
 	function $(s, r) { return (r || document).querySelector(s); }
@@ -437,6 +437,8 @@
 			else if (!q.open) { a.push(['warn', 'Gerade keine Bestellzeit für ' + lab + (q.note ? ' (' + q.note + ')' : '') + (q.next ? ', nächste ab ' + q.next + ' Uhr' : '') + '. Wunschzeit wählen oder ablehnen.']); }
 		}
 		var cu = S.customer && S.customer.cust;
+		// a stamp voucher of the caller: the one thing to say on the phone, so it stands in the fixed area (not somewhere down the Bon) with the button to redeem it
+		if (cu && (cu.voucher || cu.vch > 0)) { a.unshift(['gift', '', giftHtml(cu)]); }
 		if (cu && (cu.note || cu.flags.length || cu.blocked)) { a.unshift([cu.blocked ? 'danger' : (cu.warn ? 'warn' : 'info'), 'Hinweis zum Kunden: ' + cu.flags.concat(cu.blocked ? ['Konto gesperrt'] : []).join(' · ') + (cu.note ? (cu.flags.length || cu.blocked ? ' – ' : '') + cu.note : '')]); }
 		if (t === 'delivery' && S.zoneErr) { a.push(['danger', S.zoneErr]); }
 		if (S.customer && S.customer.open && S.customer.open.length) {
@@ -450,7 +452,17 @@
 			var hm = S.when.slice(11, 16), inside = q.windows.some(function (w) { return hm >= w[0] && hm <= w[1]; });
 			if (!inside) { a.push(['warn', 'Die Wunschzeit liegt außerhalb der Bestellzeiten (' + q.windows.map(function (w) { return w[0] + '–' + w[1]; }).join(', ') + ').']); }
 		}
-		$('#kx-alerts').innerHTML = a.map(function (x) { return '<p class="kx-alert is-' + x[0] + '">' + esc(x[1]) + '</p>'; }).join('');
+		var held = document.activeElement && document.activeElement.id === 'kx-vch';
+		$('#kx-alerts').innerHTML = a.map(function (x) { return x[2] || '<p class="kx-alert is-' + x[0] + '">' + esc(x[1]) + '</p>'; }).join('');
+		if (held && $('#kx-vch')) { $('#kx-vch').focus(); }
+	}
+	function giftHtml(cu) {
+		var on = vchOn(), short = on && !vchAmt();
+		var title = 'Gutschein über ' + money(cu.vch > 0 ? cu.vch : cu.voucher) + (on && !short ? ' wird abgezogen' : ' liegt bereit');
+		var sub = cu.vch > 0 ? (short ? 'Gilt ab ' + money(cu.vch) + ' Warenwert' : (on ? 'Ist im Gesamtbetrag berücksichtigt' : 'Dem Gast sagen')) + (cu.vch_until ? ' · gültig bis ' + cu.vch_until : '') : 'Hier nicht direkt einlösbar, bitte auf der Kundenkarte prüfen';
+		return '<div class="kx-alert is-gift' + (on && !short ? ' is-used' : '') + '"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10 3 6 3.500 7.500 6.200 8.300 7 10 7 12 7zM12 7c2-4 6-3.500 4.500-.800C15.700 7 14 7 12 7z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+			'<span class="kx-gift-t"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
+			(cu.vch > 0 ? '<button type="button" class="kx-chip kx-vch' + (on ? ' is-on' : '') + '" id="kx-vch" aria-pressed="' + (on ? 'true' : 'false') + '">' + (on ? 'Doch nicht' : 'Einlösen') + '</button>' : '<a class="kx-chip" href="main_page.php?p=13&c=' + esc(cu.id) + '" target="_blank" rel="noopener">Kundenkarte</a>') + '</div>';
 	}
 
 	// ---- Wohin: zone and fee while typing, then district and driving way (slower, two outside services)
@@ -566,12 +578,12 @@
 	var phoneTimer = null, lastLookup = '';
 	function lookup() {
 		var phone = f.elements.phone.value.trim();
-		if (phone.replace(/\D/g, '').length < 6) { S.vch = false; S.customer = null; lastLookup = ''; renderCust(); renderCats(); renderAlerts(); return; }
+		if (phone.replace(/\D/g, '').length < 6) { S.vch = true; S.customer = null; lastLookup = ''; renderCust(); renderCats(); renderAlerts(); return; }
 		if (phone === lastLookup) { return; }
 		lastLookup = phone;
 		get('customer', { phone: phone }).then(function (r) {
 			if (!r.ok || f.elements.phone.value.trim() !== phone) { return; }
-			S.vch = false; S.customer = r; applyCustomer(r); renderCust(); renderCats(); renderAlerts();
+			S.vch = true; S.customer = r; applyCustomer(r); renderCust(); renderCats(); renderAlerts();
 		}).catch(function () {});
 	}
 	f.elements.phone.addEventListener('input', function () { clearTimeout(phoneTimer); phoneTimer = setTimeout(lookup, 400); });
@@ -588,7 +600,10 @@
 		if (!c) { root.innerHTML = ''; return; }
 		var cu = c.cust, cuHtml = '';
 		if (cu) {
-			cuHtml = '<p class="kx-cust-card">' + (cu.account ? 'Stempel <b>' + cu.stamps + '/' + cu.goal + '</b>' : 'Kein Kundenkonto') + (cu.voucher ? ' · Gutschein <b>' + money(cu.voucher) + '</b> liegt bereit' : '') + (cu.vch > 0 ? ' <button type="button" class="kx-chip kx-vch' + (S.vch ? ' is-on' : '') + '" id="kx-vch" aria-pressed="' + (S.vch ? 'true' : 'false') + '">Stempelgutschein einlösen (&minus;' + money(cu.vch) + (cu.vch_until ? ', bis ' + esc(cu.vch_until) : '') + ')</button>' : '') + ' · <a href="main_page.php?p=13&c=' + esc(cu.id) + '" target="_blank" rel="noopener">Kundenkarte</a></p>';
+			cuHtml = '<p class="kx-cust-card">' + (c.stamp ? 'Stempel <b>' + cu.stamps + '/' + cu.goal + '</b> · ' : '') + (cu.account ? '' : 'Kein Kundenkonto · ') + '<a href="main_page.php?p=13&c=' + esc(cu.id) + '" target="_blank" rel="noopener">Kundenkarte</a></p>';
+		}
+		if (c.stamp) {
+			cuHtml += '<p class="kx-cust-card">' + (c.stamp.off ? 'Diese Nummer wird <b>nicht gestempelt</b>' : 'Stempel wird automatisch gebucht') + ' <button type="button" class="kx-mini" id="kx-stamp">' + (c.stamp.off ? 'Wieder stempeln' : 'Nicht stempeln') + '</button></p>';
 		}
 		if (!c.n) { root.innerHTML = '<p class="kx-known is-new"><b>Neukunde</b> · noch keine Bestellung unter dieser Nummer.</p>' + cuHtml; return; }
 		var last = c.orders[0], h = '<p class="kx-known"><b>Stammkunde</b> · ' + c.n + (c.n === 1 ? ' Bestellung' : ' Bestellungen') + (last ? ' · zuletzt ' + esc(last.created.slice(8, 10) + '.' + last.created.slice(5, 7) + '.') : '') + (S.prefilled ? ' · Name und Adresse aus der letzten Bestellung' : '') + '</p>';
@@ -619,6 +634,15 @@
 		if (skipped.length) { setMsg('Nicht automatisch übernommen (bitte von Hand ergänzen): ' + skipped.join(', '), 'warn'); } else { setMsg(''); }
 	}
 	$('#kx-cust').addEventListener('click', function (ev) {
+		var sb = ev.target.closest('#kx-stamp');
+		if (sb && S.customer && S.customer.stamp) {
+			var cust = S.customer, off = !cust.stamp.off; sb.disabled = true;
+			post('stamp_optout', { phone: f.elements.phone.value.trim(), off: off ? 1 : 0 }).then(function (r) {
+				if (!r.ok) { sb.disabled = false; setMsg(r.error || 'Das hat nicht geklappt.', 'warn'); return; }
+				cust.stamp.off = r.off; if (S.customer === cust) { renderCust(); }
+			}).catch(function () { sb.disabled = false; setMsg('Keine Verbindung. Bitte noch einmal tippen.', 'warn'); });
+			return;
+		}
 		var b = ev.target.closest('[data-i]'); if (!b || !S.customer) { return; }
 		var o = S.customer.orders[+b.dataset.i]; if (o) { applyOrder(o); backToSearch(); }
 	});
@@ -626,7 +650,9 @@
 	// ---- Zahlung: cash with "the guest pays with ...", the change is shown for the caller and goes onto the delivery slip
 	function goods() { return subtotal() + (type() === 'delivery' && S.zone ? S.zone.fee : 0); }
 	function discAmt() { var b = goods(); return S.disc ? Math.min(b, Math.round(b * DISC_PCT / 100)) : 0; }
-	function vchAmt() { var cu = S.customer && S.customer.cust; return (S.vch && cu && cu.vch > 0 && subtotal() >= cu.vch) ? cu.vch : 0; }
+	// the voucher of the caller is redeemed by itself once the goods reach its amount (like the online shop); "Doch nicht" keeps it for later, a discount replaces it
+	function vchOn() { var cu = S.customer && S.customer.cust; return !!(S.vch && !S.disc && cu && cu.vch > 0); }
+	function vchAmt() { return vchOn() && subtotal() >= S.customer.cust.vch ? S.customer.cust.vch : 0; }
 	function total() { return goods() + S.sur - discAmt() - vchAmt(); }
 	// gift voucher (number + code read out by the caller): pays up to its balance, the rest is paid cash / by card; the server checks and charges it with the order
 	function gvAmt() { return S.gv ? Math.min(S.gv.balance, Math.max(0, total())) : 0; }
@@ -662,16 +688,16 @@
 	}
 	// one panel at a time, laid over the lower edge of the Bon so the sum stays in view; it closes with a reason, Esc, a click elsewhere or by switching the key off
 	function closePanel() { S.panel = ''; renderAdj(); }
-	function toggleDisc() { S.disc = !S.disc; if (S.disc) { S.vch = false; renderCust(); } S.discWhy = ''; S.panel = S.disc ? 'd' : (S.panel === 'd' ? '' : S.panel); renderSum(); }
+	function toggleDisc() { S.disc = !S.disc; S.discWhy = ''; S.panel = S.disc ? 'd' : (S.panel === 'd' ? '' : S.panel); renderAlerts(); renderSum(); }
 	function toggleSur() {
 		if (S.sur || S.panel === 's') { S.sur = 0; S.surWhy = ''; S.panel = ''; $('#kx-sur-in').value = ''; renderSum(); return; }
 		S.panel = 's'; renderSum(); $('#kx-sur-in').focus();
 	}
 	$('#kx-disc').addEventListener('click', toggleDisc);
-	$('#kx-cust').addEventListener('click', function (ev) {
+	$('#kx-alerts').addEventListener('click', function (ev) {
 		if (!ev.target.closest('#kx-vch')) { return; }
-		S.vch = !S.vch; if (S.vch && S.disc) { S.disc = false; S.discWhy = ''; if (S.panel === 'd') { S.panel = ''; } }
-		renderCust(); renderSum();
+		S.vch = !vchOn(); if (S.vch && S.disc) { S.disc = false; S.discWhy = ''; if (S.panel === 'd') { S.panel = ''; } }
+		renderAlerts(); renderSum();
 	});
 	$('#kx-sur').addEventListener('click', toggleSur);
 	// ---- gift voucher read out by the caller
@@ -707,7 +733,7 @@
 		var sub = subtotal(), del = type() === 'delivery', fee = del && S.zone ? S.zone.fee : 0, t = total(), da = discAmt();
 		$('#kx-sum').innerHTML = '<div><dt>Zwischensumme</dt><dd>' + money(sub) + '</dd></div>' + (del ? '<div><dt>Lieferung</dt><dd>' + (S.zone ? money(fee) : '<span class="kx-dash">Adresse fehlt</span>') + '</dd></div>' : '') +
 			(S.disc ? '<div class="is-adj"><dt><button type="button" class="kx-adjedit" data-edit="d" title="Grund ändern">Rabatt ' + DISC_PCT + ' %' + (S.discWhy ? ' · ' + esc(S.discWhy) : ' · Grund wählen') + '</button></dt><dd>&minus;' + money(da) + '</dd></div>' : '') +
-			(S.vch ? (vchAmt() ? '<div class="is-adj"><dt>Stempelgutschein</dt><dd>&minus;' + money(vchAmt()) + '</dd></div>' : '<div class="is-adj"><dt>Stempelgutschein</dt><dd><span class="kx-dash">gilt ab ' + money(S.customer.cust.vch) + ' Warenwert</span></dd></div>') : '') +
+			(vchOn() ? (vchAmt() ? '<div class="is-adj"><dt>Stempelgutschein</dt><dd>&minus;' + money(vchAmt()) + '</dd></div>' : '<div class="is-adj"><dt>Stempelgutschein</dt><dd><span class="kx-dash">gilt ab ' + money(S.customer.cust.vch) + ' Warenwert</span></dd></div>') : '') +
 			(S.sur ? '<div class="is-adj"><dt><button type="button" class="kx-adjedit" data-edit="s" title="Betrag oder Grund ändern">Aufschlag' + (S.surWhy ? ' · ' + esc(S.surWhy) : ' · Grund wählen') + '</button></dt><dd>+' + money(S.sur) + '</dd></div>' : '') +
 			'<div class="is-total"><dt>Gesamt</dt><dd>' + money(t) + '</dd></div>' +
 			(gvAmt() > 0 ? '<div class="is-adj"><dt><button type="button" class="kx-adjedit" id="kx-gv-off" title="Gutschein entfernen">Geschenkgutschein ' + esc(S.gv.number) + '</button></dt><dd>&minus;' + money(gvAmt()) + '</dd></div><div class="is-total"><dt>' + (dueAmt() > 0 ? 'Noch zu zahlen' : 'Mit Gutschein bezahlt') + '</dt><dd>' + money(dueAmt()) + '</dd></div>' : '');
@@ -823,7 +849,7 @@
 		}).catch(function () { $('#kx-go').disabled = !cart.length; fail('Keine Verbindung. Bitte versuche es noch einmal.'); });
 	});
 	function resetBon() {
-		cart = []; saveCart(); f.reset(); S.when = null; S.zone = null; S.zoneErr = ''; S.customer = null; S.payWith = 0; S.gv = null; if ($('#kx-gv-num')) { $('#kx-gv-num').value = ''; $('#kx-gv-code').value = ''; $('#kx-gv-msg').textContent = ''; } S.disc = false; S.vch = false; S.discWhy = ''; S.sur = 0; S.surWhy = ''; S.panel = ''; $('#kx-sur-in').value = ''; S.prefilled = false; lastLookup = ''; zoneSeq++;
+		cart = []; saveCart(); f.reset(); S.when = null; S.zone = null; S.zoneErr = ''; S.customer = null; S.payWith = 0; S.gv = null; if ($('#kx-gv-num')) { $('#kx-gv-num').value = ''; $('#kx-gv-code').value = ''; $('#kx-gv-msg').textContent = ''; } S.disc = false; S.vch = true; S.discWhy = ''; S.sur = 0; S.surWhy = ''; S.panel = ''; $('#kx-sur-in').value = ''; S.prefilled = false; lastLookup = ''; zoneSeq++;
 		$('#pos-zone').innerHTML = ''; $('#kx-custom').hidden = true; $('#kx-cash-in').value = ''; $('#pos-search').value = ''; $('#pos-search-clear').hidden = true;
 		renderCart(); renderCust(); pickDefaultCat(); renderCats(); renderProducts(); syncType(); setMsg('');
 		f.elements.phone.focus();

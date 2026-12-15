@@ -52,6 +52,23 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-16 == mySeat v6.99.0 == amadeushi - http://github.com/amadeushi/myseat
+- Stempelkarte: telefonische Bestellungen (Kasse) werden beim Abschluss automatisch
+  gestempelt, auch ohne Kundenkonto. Hat die Nummer ein Konto, landet der Stempel dort.
+  Online-Bestellungen brauchen weiter ein Konto. Ohne Konto geht keine Stempel-Mail raus,
+  der Gutschein einer vollen Karte wird wie gewohnt gemeldet.
+- Abschalten je Nummer/Kunde: Knopf "Nicht stempeln" beim Anrufer in der Telefonannahme
+  oder Merkmal "Am Telefon nicht stempeln" in der Kundenkarte.
+- Kasse: ein Stempelgutschein des Anrufers wird wie im Onlineshop von selbst abgezogen,
+  sobald der Warenwert den Gutscheinbetrag erreicht. "Doch nicht" hebt ihn auf,
+  ein Rabatt ersetzt ihn (beides zusammen geht nicht).
+
+2026-12-16 == mySeat v6.98.4 == amadeushi - http://github.com/amadeushi/myseat
+- Kasse (telefonische Bestellung): hat die angerufene Nummer einen Stempelgutschein, steht
+  das jetzt als goldener Hinweis mit Betrag, "Dem Gast sagen", Ablaufdatum und Knopf
+  "Einloesen" im festen Bereich oben im Bon (bisher nur eine graue Zeile bei den
+  Kundendaten). Geschenkgutscheine werden weiter ueber Nummer und Code geprueft.
+
 2026-12-14 == mySeat v6.98.3 == amadeushi - http://github.com/amadeushi/myseat
 - Reservierung bearbeiten: das Datum steht jetzt oben als normales Datumsfeld und ist
   direkt aenderbar (vorher versteckt unter "Details", nach der Auswahl zeigte es weiter

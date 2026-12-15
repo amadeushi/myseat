@@ -142,6 +142,15 @@
 .kx .kx-alert { margin-bottom: 8px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); font-size: 16px; font-weight: 600; }
 .kx .kx-alert.is-danger { border-color: var(--danger); background: rgba(226, 134, 124, 0.12); color: var(--text); }
 .kx .kx-alert.is-warn { border-color: var(--amber); background: rgba(232, 176, 74, 0.1); }
+/* the caller has a voucher: gold = the thing to do next */
+.kx .kx-alert.is-gift { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--gold); background: rgba(201, 162, 89, 0.18); color: var(--text); }
+.kx .kx-alert.is-gift svg { flex: none; color: var(--gold-strong); }
+.kx .kx-gift-t { flex: 1; min-width: 0; }
+.kx .kx-gift-t b { display: block; font-size: 18px; color: var(--gold-strong); font-variant-numeric: tabular-nums; }
+.kx .kx-gift-t small { display: block; margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--text); }
+.kx .kx-alert.is-gift .kx-chip { flex: none; display: inline-flex; align-items: center; background: var(--gold); border-color: var(--gold); color: var(--ink-strong); text-decoration: none; }
+.kx .kx-alert.is-gift.is-used { background: var(--surface-2); }
+.kx .kx-alert.is-gift.is-used .kx-chip { background: var(--surface-2); border-color: var(--border); color: var(--text); }
 .kx .kx-done { margin-top: 12px; padding: 14px 16px; border: 2px solid var(--success); border-radius: var(--radius-md); background: rgba(143, 191, 122, 0.1); }
 .kx .kx-done[hidden] { display: none; }
 .kx .kx-done-t { display: flex; align-items: center; gap: 8px; color: var(--success); font-size: 22px; font-weight: 800; }

@@ -1559,7 +1559,10 @@ function shop_pos_customer($phone) {
 			'stamps' => $c['stamps'], 'goal' => shop_stamp_cfg()['goal'], 'account' => (bool)$c['accounts'], 'voucher' => $c['voucher_value'], 'blocked' => $c['blocked'],
 			'vch' => ($vv = shop_stamp_voucher(shop_coupon_guest_keys($phone, ''))) ? (int)$vv['value'] : 0, 'vch_until' => ($vv && $vv['valid_until']) ? date('d.m.Y', strtotime($vv['valid_until'])) : ''); }
 	}
-	return array('n' => $n, 'orders' => $orders, 'open' => $open, 'fav' => $fav, 'cust' => $cust);
+	// will this order be stamped by itself when it is done (null = no stamp card)
+	$stamp = null;
+	if (shop_stamp_cfg()['on']) { $k = shop_coupon_guest_keys($phone, ''); if ($k[0] !== '') { $stamp = array('off' => shop_stamp_phone_off($k)); } }
+	return array('n' => $n, 'orders' => $orders, 'open' => $open, 'fav' => $fav, 'cust' => $cust, 'stamp' => $stamp);
 }
 // the dishes ordered most in the last 30 days (product ids), for the first tab of the till
 function shop_pos_popular($limit = 12) {
@@ -3935,16 +3938,24 @@ function shop_stamp_award($orderId) {
 	if (!$o || !empty($o['is_test'])) { return; }
 	if (in_array($o['source'], array('lieferando', 'uber_eats', 'redelivery'), true)) { return; }   // orders of a platform and a free redelivery do not collect stamps
 	$keys = shop_coupon_guest_keys($o['phone'], $o['email']);
-	// stamps are only collected with a guest account: the order must have been placed signed in, and then the account's keys count
+	$byPhone = ($o['source'] === 'phone'); $member = true;
+	// online orders only collect with a guest account: the order must have been placed signed in, and then the account's keys count.
+	// An order taken on the phone collects for every number (on the account of that number when there is one), unless staff switched it off for this guest
 	if (shop_flag('account_on')) {
-		$a = !empty($o['account_id']) ? fb_row("SELECT key_phone, key_mail, contact_phone, contact_mail FROM ".fb_t('tp_shop_accounts')." WHERE id = ?", 'i', array((int)$o['account_id'])) : null;
-		if (!$a) { return; }
-		// the mail / SMS about stamps and voucher go to what the order held, else to what the guest signed in with
-		if (trim((string)$o['email']) === '') { $o['email'] = (string)$a['contact_mail']; }
-		if (trim((string)$o['phone']) === '') { $o['phone'] = (string)$a['contact_phone']; }
-		$keys = array($a['key_phone'] !== null ? $a['key_phone'] : '', $a['key_mail'] !== null ? $a['key_mail'] : '');
+		$sel = "SELECT key_phone, key_mail, contact_phone, contact_mail FROM ".fb_t('tp_shop_accounts');
+		$a = !empty($o['account_id']) ? fb_row($sel." WHERE id = ?", 'i', array((int)$o['account_id'])) : null;
+		if (!$a && $byPhone && $keys[0] !== '') { $a = fb_row($sel." WHERE key_phone = ? ORDER BY id LIMIT 1", 's', array($keys[0])); }
+		if (!$a && !$byPhone) { return; }
+		$member = (bool)$a;
+		if ($a) {
+			// the mail / SMS about stamps and voucher go to what the order held, else to what the guest signed in with
+			if (trim((string)$o['email']) === '') { $o['email'] = (string)$a['contact_mail']; }
+			if (trim((string)$o['phone']) === '') { $o['phone'] = (string)$a['contact_phone']; }
+			$keys = array($a['key_phone'] !== null ? $a['key_phone'] : '', $a['key_mail'] !== null ? $a['key_mail'] : '');
+		}
 	}
 	if (!shop_stamp_has_keys($keys)) { return; }
+	if ($byPhone && shop_stamp_phone_off($keys)) { return; }
 	$base = max(0, (int)$o['subtotal_cents'] - (int)$o['discount_cents'] - (int)$o['offer_cents']);
 	$st = fb_exec("INSERT IGNORE INTO ".fb_t('tp_shop_stamps')." (order_id, guest_key, guest_key2, base_cents, earned_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)", 'ississ',
 		array((int)$o['id'], $keys[0], $keys[1], $base, date('Y-m-d H:i:s'), date('Y-m-d H:i:s', strtotime('+'.$cfg['months'].' months'))));
@@ -3952,7 +3963,18 @@ function shop_stamp_award($orderId) {
 	// stamps of the same person that lie on other keys (given by hand before the account, or of a linked customer) are moved onto these keys first, so the card counts them all
 	try { require_once __DIR__.'/shop_customers.class.php'; shop_cust_gather_stamps(shop_cust_find_by_keys($keys), $keys); } catch (Throwable $e) { error_log('mySeat stamp gather: '.$e->getMessage()); }
 	$issued = shop_stamp_check($keys, $o['phone'], $o['email'], $o['customer_name']);
-	if (!$issued) { shop_stamp_notify_stamp($o['email'], $o['customer_name'], $keys); }
+	// the status mail belongs to the stamp program of the account: a caller without an account gets none (the voucher of a full card is still announced)
+	if (!$issued && $member) { shop_stamp_notify_stamp($o['email'], $o['customer_name'], $keys); }
+}
+
+// did staff switch off the stamps for orders on the phone for this guest (mark "ohnestempel", till or customer card)
+function shop_stamp_phone_off($keys) {
+	require_once __DIR__.'/shop_customers.class.php';
+	$c = shop_cust_find_by_keys($keys);
+	if ($c) { return in_array('ohnestempel', $c['flags'], true); }
+	// a number that has no customer yet (the till can switch it off before the first order)
+	$r = fb_row("SELECT flags FROM ".fb_t('tp_shop_customer_notes')." WHERE ckey IN (".shop_cust_in($keys).") AND FIND_IN_SET('ohnestempel', flags) LIMIT 1");
+	return (bool)$r;
 }
 
 /*

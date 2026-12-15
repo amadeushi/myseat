@@ -84,6 +84,11 @@ if ($op === 'gvcheck') {
 	$v = gv_pay_check(mb_substr((string)(isset($body['number']) ? $body['number'] : ''), 0, 30), (string)(isset($body['code']) ? $body['code'] : ''), $err);
 	pos_out($v ? array('ok' => true, 'number' => $v['number'], 'balance' => (int)$v['balance_cents'], 'until' => $v['valid_until'] ? date('d.m.Y', strtotime($v['valid_until'])) : '') : array('ok' => false, 'error' => $err));
 }
+// automatic stamps for orders on the phone: off or on again for this number
+if ($op === 'stamp_optout') {
+	require_once('../classes/shop_customers.class.php');
+	pos_out(shop_cust_stamp_optout(isset($body['phone']) ? (string)$body['phone'] : '', !empty($body['off']), isset($_SESSION['valid_user']) && is_string($_SESSION['valid_user']) ? $_SESSION['valid_user'] : 'Personal'));
+}
 if ($op === 'create') {
 	pos_out(shop_create_manual_order($body));
 }
