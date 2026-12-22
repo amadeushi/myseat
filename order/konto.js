@@ -284,8 +284,8 @@
 		var it = (st && st.items) || [];
 		if (!it.length) { return ''; }
 		var open = it.filter(function (s) { return !s.used; }), used = it.filter(function (s) { return s.used; });
-		function row(s) { return '<li><span>' + esc(s.at) + ' · ' + (s.manual ? 'von uns gutgeschrieben' : 'Bestellung') + '</span><span>Warenwert ' + esc(SH.fmt(s.base)) + '</span></li>'; }
-		var h = '<div class="acc-stl"><h4>Deine Stempel im Einzelnen</h4>';
+		function row(s) { return '<li><span>' + esc(s.at) + ' · ' + (s.manual ? 'von uns gutgeschrieben' : 'Bestellung') + (s.other ? ' (gemeinsame Karte)' : '') + '</span><span>Warenwert ' + esc(SH.fmt(s.base)) + '</span></li>'; }
+		var h = '<div class="acc-stl"><h4>Deine Stempel im Einzelnen</h4>' + (st.shared ? '<p class="acc-stl-h">Ihr sammelt gemeinsam: Die Stempel zählen zusammen, den Gutschein kann jeder von euch einlösen (einmal).</p>' : '');
 		if (open.length) { h += '<ul>' + open.map(row).join('') + '</ul>'; }
 		if (used.length) { h += '<p class="acc-stl-h">Daraus ist dein Gutschein entstanden</p><ul class="is-used">' + used.map(row).join('') + '</ul>'; }
 		return h + '</div>';

@@ -29,6 +29,9 @@ $accs = $c['accounts'] ? fb_rows("SELECT * FROM ".fb_t('tp_shop_accounts')." WHE
 $stamps = fb_rows("SELECT * FROM ".fb_t('tp_shop_stamps')." WHERE guest_key IN ($in) OR guest_key2 IN ($in) ORDER BY earned_at");
 $coupons = fb_rows("SELECT code, note, value, valid_until, used, max_uses, active, created_at FROM ".fb_t('tp_shop_coupons')." WHERE source = 'stamp' AND (guest_key IN ($in) OR guest_key2 IN ($in)) ORDER BY id");
 $note = fb_row("SELECT note, flags, updated_at, updated_by FROM ".fb_t('tp_shop_customer_notes')." WHERE ckey IN ($in)");
+shop_cust_profile_schema();
+$fixName = fb_row("SELECT name, updated_at, updated_by FROM ".fb_t('tp_shop_customer_names')." WHERE ckey IN ($in) ORDER BY updated_at DESC LIMIT 1");
+$addrBook = fb_rows("SELECT label, street, zip, city, note FROM ".fb_t('tp_shop_customer_addresses')." WHERE ckey IN ($in) ORDER BY is_default DESC, id");
 $log = fb_rows("SELECT event, detail, by_user, at FROM ".fb_t('tp_shop_customer_log')." WHERE ckey IN ($in) ORDER BY id");
 $favs = $c['accounts'] ? fb_rows("SELECT f.created_at, p.title FROM ".fb_t('tp_shop_favorites')." f LEFT JOIN ".fb_t('tp_shop_products')." p ON p.id = f.product_id WHERE f.account_id IN ($accIds)") : array();
 ?>
@@ -80,6 +83,12 @@ $favs = $c['accounts'] ? fb_rows("SELECT f.created_at, p.title FROM ".fb_t('tp_s
 	<p>Stempel: <?php echo count($stamps); ?> insgesamt, davon offen <?php echo (int)$c['stamps']; ?>.</p>
 	<?php if ($coupons): ?><table><tr><th>Code</th><th>Wert</th><th>Gültig bis</th><th>Eingelöst</th><th>Angelegt</th></tr>
 	<?php foreach ($coupons as $v): ?><tr><td><?php echo $h($v['code']); ?></td><td><?php echo $h(shop_money($v['value'])); ?></td><td><?php echo $h($v['valid_until']); ?></td><td><?php echo (int)$v['used'] >= (int)$v['max_uses'] ? 'ja' : 'nein'; ?></td><td><?php echo $h($v['created_at']); ?></td></tr><?php endforeach; ?></table><?php endif; ?>
+
+	<?php $share = shop_stamp_share_persons($c['keys']); if ($share) { ?><p>Gemeinsame Stempelkarte: Die Stempel zählen mit <?php echo count($share) - 1; ?> weiteren Kunden des Haushalts zusammen.</p><?php } ?>
+	<h2>Name und Adressen auf der Kundenkarte</h2>
+	<?php if (!$fixName && !$addrBook): ?><p>Keine.</p><?php endif; ?>
+	<?php if ($fixName): ?><p><?php echo $h($fixName['name']); ?></p><p class="small">zuletzt geändert <?php echo $h($fixName['updated_at']); ?> von <?php echo $h($fixName['updated_by']); ?></p><?php endif; ?>
+	<?php foreach ($addrBook as $a): ?><p><?php echo $h(implode(' · ', array_filter(array($a['label'], $a['street'], trim($a['zip'].' '.$a['city']), $a['note'])))); ?></p><?php endforeach; ?>
 
 	<h2>Notiz und Merkmale</h2>
 	<?php if (!$note): ?><p>Keine.</p><?php else: ?><p><?php echo $h($note['note']); ?></p><p class="small">Merkmale: <?php echo $h($note['flags'] !== '' ? $note['flags'] : '–'); ?> · zuletzt geändert <?php echo $h($note['updated_at']); ?> von <?php echo $h($note['updated_by']); ?></p><?php endif; ?>

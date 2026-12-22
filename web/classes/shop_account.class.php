@@ -240,6 +240,7 @@ function shop_acc_logout($all = false) {
 // the account and everything that belongs only to it; the orders stay (they are kept for the books)
 function shop_acc_delete($acc) {
 	$id = (int)$acc['id'];
+	shop_stamp_share_remove(shop_acc_keys($acc));
 	fb_exec("DELETE FROM ".fb_t('tp_shop_favorites')." WHERE account_id = ?", 'i', array($id));
 	fb_exec("DELETE FROM ".fb_t('tp_shop_sessions')." WHERE account_id = ?", 'i', array($id));
 	fb_exec("DELETE FROM ".fb_t('tp_shop_accounts')." WHERE id = ?", 'i', array($id));
@@ -407,12 +408,13 @@ function shop_stamp_items($keys, $voucher) {
 	if (!shop_stamp_has_keys($keys)) { return array(); }
 	$cid = 0;
 	if (is_array($voucher) && !empty($voucher['code'])) { $cp = shop_coupon_by_code($voucher['code']); $cid = $cp ? (int)$cp['id'] : 0; }
-	$rows = fb_rows("SELECT id, order_id, base_cents, earned_at, expires_at, coupon_id FROM ".fb_t('tp_shop_stamps')." WHERE ((coupon_id IS NULL AND expires_at > ?) OR coupon_id = ?) AND ".shop_stamp_match()." ORDER BY earned_at, id",
-		'siss', array(date('Y-m-d H:i:s'), $cid, $keys[0], $keys[1]));
+	$rows = fb_rows("SELECT id, order_id, base_cents, earned_at, expires_at, coupon_id, guest_key, guest_key2 FROM ".fb_t('tp_shop_stamps')." WHERE ((coupon_id IS NULL AND expires_at > ?) OR coupon_id = ?) AND ".shop_stamp_share_sql($keys)." ORDER BY earned_at, id",
+		'si', array(date('Y-m-d H:i:s'), $cid));
 	$out = array();
 	foreach ($rows as $r) {
 		$out[] = array('at' => date('d.m.Y', strtotime($r['earned_at'])), 'until' => date('d.m.Y', strtotime($r['expires_at'])), 'base' => (int)$r['base_cents'],
-			'manual' => (int)$r['order_id'] < 0, 'used' => $r['coupon_id'] !== null);
+			'manual' => (int)$r['order_id'] < 0, 'used' => $r['coupon_id'] !== null,
+			'other' => !($keys[0] !== '' && $r['guest_key'] === $keys[0]) && !($keys[1] !== '' && $r['guest_key2'] === $keys[1]));
 	}
 	return $out;
 }
@@ -422,6 +424,7 @@ function shop_acc_overview($acc, $type = 'delivery') {
 	$keys = shop_acc_keys($acc);
 	$stamp = shop_stamp_state($keys, $type === 'pickup' ? 'pickup' : 'delivery', 0);
 	$stamp['authed'] = true;
+	$stamp['shared'] = (bool)shop_stamp_share_persons($keys);
 	$stamp['items'] = shop_stamp_items($keys, $stamp['voucher']);
 	$orders = shop_acc_orders($acc);
 	return array('ok' => true, 'account' => array('mask_phone' => $acc['mask_phone'], 'mask_mail' => $acc['mask_mail'], 'has_phone' => $keys[0] !== '', 'has_mail' => $keys[1] !== ''),

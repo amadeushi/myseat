@@ -1,7 +1,7 @@
 <?php
 /*
  * Backend of the customer page (web/content/customers.page.php): the list with search and views, the card of one customer, and what staff does by hand (note and marks,
- * stamps, vouchers, account, link, delete). Needs a login with Reservation-Edit; blocking an account, linking two customers and deleting a customer need Settings-General.
+ * stamps, vouchers, account, link, delete). Needs a login with Reservation-Edit; blocking an account, linking two customers, a shared stamp card and deleting a customer need Settings-General.
  * Everything that changes something is a POST with the admin token of the page.
  */
 session_start();
@@ -45,10 +45,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($body['token']) || empty($_S
 }
 $by = isset($_SESSION['valid_user']) && is_string($_SESSION['valid_user']) ? $_SESSION['valid_user'] : 'Personal';
 $id = preg_replace('/[^a-f0-9]/', '', (string)(isset($body['id']) ? $body['id'] : ''));
-$admin = array('account_block', 'account_reset', 'link', 'unlink', 'erase');
+$admin = array('account_block', 'account_reset', 'link', 'unlink', 'erase', 'share', 'unshare');
 if (in_array($op, $admin, true) && !current_user_can('Settings-General')) { cu_out(array('ok' => false, 'error' => 'Dafür fehlt dir die Berechtigung (Einstellungen).')); }
 
 if ($op === 'note') { cu_out(shop_cust_note_save($id, isset($body['note']) ? $body['note'] : '', isset($body['flags']) ? $body['flags'] : array(), $by)); }
+if ($op === 'profile') { cu_out(shop_cust_profile_save($id, isset($body['name']) ? $body['name'] : '', isset($body['addresses']) ? $body['addresses'] : array(), $by)); }
 if ($op === 'stamp_add') { cu_out(shop_cust_stamp_add($id, (int)(isset($body['base']) ? $body['base'] : 0), isset($body['reason']) ? $body['reason'] : '', $by, !empty($body['notify']))); }
 if ($op === 'stamp_base') { cu_out(shop_cust_stamp_base($id, (int)(isset($body['stamp']) ? $body['stamp'] : 0), (int)(isset($body['base']) ? $body['base'] : 0), $by)); }
 if ($op === 'stamp_remove') { cu_out(shop_cust_stamp_remove($id, (int)(isset($body['stamp']) ? $body['stamp'] : 0), isset($body['reason']) ? $body['reason'] : '', $by)); }
@@ -58,5 +59,7 @@ if ($op === 'account_block') { cu_out(shop_cust_account_block($id, (int)(isset($
 if ($op === 'account_reset') { cu_out(shop_cust_account_reset($id, (int)(isset($body['account']) ? $body['account'] : 0), $by)); }
 if ($op === 'link') { cu_out(shop_cust_link($id, preg_replace('/[^a-f0-9]/', '', (string)(isset($body['other']) ? $body['other'] : '')), $by)); }
 if ($op === 'unlink') { cu_out(shop_cust_unlink($id, $by)); }
+if ($op === 'share') { cu_out(shop_cust_share_add($id, preg_replace('/[^a-f0-9]/', '', (string)(isset($body['other']) ? $body['other'] : '')), $by)); }
+if ($op === 'unshare') { cu_out(shop_cust_share_remove($id, $by)); }
 if ($op === 'erase') { cu_out(shop_cust_erase($id, isset($body['confirm']) ? $body['confirm'] : '', $by)); }
 cu_out(array('ok' => false, 'error' => 'Unbekannte Aktion.'));

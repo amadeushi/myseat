@@ -52,6 +52,19 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-22 == mySeat v6.100.0 == amadeushi - http://github.com/amadeushi/myseat
+- Kunden: Name (Schreibweise) und bis zu fünf Adressen je Kunde bearbeiten, eine davon als
+  Standard. Adressen früherer Lieferungen lassen sich mit einem Tipp übernehmen.
+- Kasse: Name und Standardadresse kommen von der Kundenkarte, weitere Adressen stehen
+  beim Anrufer zum Antippen. Die Namenssuche findet die korrigierte Schreibweise.
+- Gemeinsam stempeln: In der Kundenkarte lassen sich bis zu vier Kunden eines Haushalts auf
+  eine Stempelkarte legen. Name, Adressen und Bestellungen bleiben getrennt, den Gutschein
+  kann jeder von ihnen einlösen (einmal). Nach dem Trennen hat jeder wieder seine eigenen
+  offenen Stempel. Neue Tabelle tp_shop_stamp_share, sie entsteht von selbst.
+- Alte Bestellungen bleiben unverändert. "Daten löschen" und "Auskunft drucken" erfassen
+  die neuen Angaben. Zwei neue Tabellen (tp_shop_customer_names, -_addresses), sie
+  entstehen von selbst.
+
 2026-12-22 == mySeat v6.99.2 == amadeushi - http://github.com/amadeushi/myseat
 - Telefonannahme: der Anrufer wird unabhängig von der Schreibweise der Nummer erkannt
   (0176..., +49176..., 0049 176 ...). Historie, Anzahl, offene Bestellung von heute und

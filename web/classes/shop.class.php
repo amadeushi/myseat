@@ -1565,7 +1565,7 @@ function shop_pos_customer($phone) {
 	if (function_exists('shop_cust_by_phone') || is_file(__DIR__.'/shop_customers.class.php')) {
 		require_once __DIR__.'/shop_customers.class.php';
 		$c = shop_cust_by_phone($phone);
-		if ($c) { $labels = shop_cust_flag_labels(); $cust = array('id' => $c['id'], 'note' => $c['note'], 'flags' => array_map(function ($f) use ($labels) { return isset($labels[$f]) ? $labels[$f] : $f; }, $c['flags']), 'warn' => (bool)array_intersect($c['flags'], array('vorsicht', 'allergie', 'passend')) || $c['blocked'],
+		if ($c) { $labels = shop_cust_flag_labels(); $cust = array('id' => $c['id'], 'name' => $c['name_fix'], 'addresses' => $c['addresses'], 'note' => $c['note'],'flags' => array_map(function ($f) use ($labels) { return isset($labels[$f]) ? $labels[$f] : $f; }, $c['flags']), 'warn' => (bool)array_intersect($c['flags'], array('vorsicht', 'allergie', 'passend')) || $c['blocked'],
 			'stamps' => $c['stamps'], 'goal' => shop_stamp_cfg()['goal'], 'account' => (bool)$c['accounts'], 'voucher' => $c['voucher_value'], 'blocked' => $c['blocked'],
 			'vch' => ($vv = shop_stamp_voucher(shop_coupon_guest_keys($phone, ''))) ? (int)$vv['value'] : 0, 'vch_until' => ($vv && $vv['valid_until']) ? date('d.m.Y', strtotime($vv['valid_until'])) : ''); }
 	}
@@ -3429,7 +3429,9 @@ function shop_coupon_check($code, $type, $sub, $keys = array('', '')) {
 	if (!$c || !(int)$c['active']) { return $no('Diesen Gutscheincode kennen wir nicht. Bitte prüfe die Schreibweise.'); }
 	// a personal coupon (stamp card) works only for the guest it was made for
 	if ($c['guest_key'] !== '' || $c['guest_key2'] !== '') {
-		if (!(($c['guest_key'] !== '' && $c['guest_key'] === $keys[0]) || ($c['guest_key2'] !== '' && $c['guest_key2'] === $keys[1]))) {
+		$mine = ($c['guest_key'] !== '' && $c['guest_key'] === $keys[0]) || ($c['guest_key2'] !== '' && $c['guest_key2'] === $keys[1]);
+		if (!$mine && $c['source'] === 'stamp') { $all = shop_stamp_share_keys($keys); $mine = in_array($c['guest_key'], $all, true) || in_array($c['guest_key2'], $all, true); }
+		if (!$mine) {
 			return $no(($keys[0] !== '' || $keys[1] !== '') ? 'Dieser Gutschein gehört zu einer anderen Telefonnummer oder E-Mail-Adresse. Bitte gib die an, mit der du bestellt hast.' : 'Dieser Gutschein ist persönlich. Bitte gib zuerst deine Telefonnummer oder E-Mail-Adresse an.');
 		}
 	}
@@ -3936,8 +3938,9 @@ function shop_stamp_has_keys($keys) { return is_array($keys) && ($keys[0] !== ''
 // the stamps of the guest that are not yet part of a voucher and not expired, oldest first
 function shop_stamp_open($keys, $limit = 0) {
 	if (!shop_stamp_has_keys($keys)) { return array(); }
-	return fb_rows("SELECT id, base_cents, earned_at, expires_at FROM ".fb_t('tp_shop_stamps')." WHERE coupon_id IS NULL AND expires_at > ? AND ".shop_stamp_match()." ORDER BY earned_at, id".($limit > 0 ? ' LIMIT '.(int)$limit : ''),
-		'sss', array(date('Y-m-d H:i:s'), $keys[0], $keys[1]));
+	// a shared card ("Gemeinsam stempeln") counts the stamps of everybody on it
+	return fb_rows("SELECT id, base_cents, earned_at, expires_at, guest_key, guest_key2 FROM ".fb_t('tp_shop_stamps')." WHERE coupon_id IS NULL AND expires_at > ? AND ".shop_stamp_share_sql($keys)." ORDER BY earned_at, id".($limit > 0 ? ' LIMIT '.(int)$limit : ''),
+		's', array(date('Y-m-d H:i:s')));
 }
 
 // called when an order is finished; safe to call twice. base_cents = what the guest paid for the goods (no fee, no tip, after discounts)
@@ -3994,7 +3997,8 @@ function shop_stamp_phone_off($keys) {
  */
 function shop_stamp_check($keys, $phone = '', $email = '', $name = '') {
 	$cfg = shop_stamp_cfg(); $made = 0;
-	$db = fb_db(); $lock = 'shop_stamp_'.substr(sha1($keys[0].'|'.$keys[1]), 0, 24);
+	$all = shop_stamp_share_keys($keys); sort($all);   // one lock per card, also when two people on it finish orders at the same time
+	$db = fb_db(); $lock = 'shop_stamp_'.substr(sha1(implode('|', $all)), 0, 24);
 	mysqli_query($db, "SELECT GET_LOCK('".$lock."', 5)");
 	try {
 		for ($i = 0; $i < 5; $i++) {
@@ -4037,7 +4041,8 @@ function shop_stamp_issue($keys, $value, $validUntil, $parentId, $note) {
 function shop_stamp_voucher($keys) {
 	if (!shop_stamp_has_keys($keys)) { return null; }
 	shop_ensure_schema();
-	return fb_row("SELECT * FROM ".fb_t('tp_shop_coupons')." WHERE source IN ('stamp', 'offer', 'issue') AND active = 1 AND used < max_uses AND (valid_until IS NULL OR valid_until > ?) AND ".shop_stamp_match()." ORDER BY valid_until, id LIMIT 1",
+	// the guest's own vouchers, and the stamp vouchers of the others on a shared card
+	return fb_row("SELECT * FROM ".fb_t('tp_shop_coupons')." WHERE source IN ('stamp', 'offer', 'issue') AND active = 1 AND used < max_uses AND (valid_until IS NULL OR valid_until > ?) AND (".shop_stamp_match()." OR (source = 'stamp' AND ".shop_stamp_share_sql($keys).")) ORDER BY valid_until, id LIMIT 1",
 		'sss', array(date('Y-m-d H:i:s'), $keys[0], $keys[1]));
 }
 
@@ -4147,6 +4152,7 @@ function shop_stamp_notify_voucher($phone, $email, $value, $until, $name = '', $
 	} catch (Throwable $e) { error_log('mySeat voucher notice: '.$e->getMessage()); }
 }
 
+require_once __DIR__.'/shop_stamp_share.class.php';
 require_once __DIR__.'/shop_newsletter.class.php';
 require_once __DIR__.'/shop_tours.class.php';
 require_once __DIR__.'/shop_flags.class.php';

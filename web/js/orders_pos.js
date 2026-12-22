@@ -617,7 +617,7 @@
 		var noPhone = pickup && $('#pos-no-phone').checked; f.elements.phone.disabled = noPhone;
 		// a spontaneous pick-up on the spot needs neither number nor name (the order is then called "Abholer")
 		f.elements.name.placeholder = noPhone ? 'freiwillig' : '';
-		checkZone(); loadQuote(); renderAlerts(); renderSum();
+		checkZone(); loadQuote(); renderAlerts(); renderSum(); renderCust();
 	}
 	$$('input[name=type]', f).forEach(function (r) { r.addEventListener('change', syncType); });
 	$('#pos-no-phone').addEventListener('change', syncType);
@@ -635,12 +635,14 @@
 		}).catch(function () {});
 	}
 	f.elements.phone.addEventListener('input', function () { clearTimeout(phoneTimer); phoneTimer = setTimeout(lookup, 400); });
+	// the address book of the customer card wins over the last order: name as corrected there, the default address
+	function book(r) { return r && r.cust && r.cust.addresses ? r.cust.addresses : []; }
+	function setAddress(a) { f.elements.street.value = a.street; f.elements.zip.value = a.zip; f.elements.city.value = a.city; f.elements.address_note.value = a.note || ''; }
 	function applyCustomer(r) {
-		var o = r.orders[0]; S.prefilled = false; if (!o) { return; }
-		if (!f.elements.name.value.trim()) { f.elements.name.value = o.name; S.prefilled = true; }
-		if (type() === 'delivery' && o.type === 'delivery' && !f.elements.street.value.trim()) {
-			f.elements.street.value = o.street; f.elements.zip.value = o.zip; f.elements.city.value = o.city; f.elements.address_note.value = o.address_note || ''; S.prefilled = true; checkZone();
-		}
+		var o = r.orders[0], name = (r.cust && r.cust.name) || (o ? o.name : ''); S.prefilled = false;
+		if (name && !f.elements.name.value.trim()) { f.elements.name.value = name; S.prefilled = true; }
+		var a = book(r)[0] || (o && o.type === 'delivery' ? { street: o.street, zip: o.zip, city: o.city, note: o.address_note } : null);
+		if (a && type() === 'delivery' && !f.elements.street.value.trim()) { setAddress(a); S.prefilled = true; checkZone(); }
 	}
 	function orderSummary(o) { return o.items.map(function (i) { return i.qty + '× ' + i.title; }).join(', '); }
 	function renderCust() {
@@ -653,8 +655,15 @@
 		if (c.stamp) {
 			cuHtml += '<p class="kx-cust-card">' + (c.stamp.off ? 'Diese Nummer wird <b>nicht gestempelt</b>' : 'Stempel wird automatisch gebucht') + ' <button type="button" class="kx-mini" id="kx-stamp">' + (c.stamp.off ? 'Wieder stempeln' : 'Nicht stempeln') + '</button></p>';
 		}
+		if (book(c).length && type() === 'delivery') {
+			var now = f.elements.street.value.trim().toLowerCase();
+			cuHtml += '<div class="kx-addrs" role="group" aria-label="Adressen des Kunden">' + book(c).map(function (a, i) {
+				var on = a.street.toLowerCase() === now;
+				return '<button type="button" class="kx-chip' + (on ? ' is-on' : '') + '" data-addr="' + i + '" aria-pressed="' + on + '">' + esc((a.label ? a.label + ': ' : '') + a.street) + '</button>';
+			}).join('') + '</div>';
+		}
 		if (!c.n) { root.innerHTML = '<p class="kx-known is-new"><b>Neukunde</b> · noch keine Bestellung unter dieser Nummer.</p>' + cuHtml; return; }
-		var last = c.orders[0], h = '<p class="kx-known"><b>Stammkunde</b> · ' + c.n + (c.n === 1 ? ' Bestellung' : ' Bestellungen') + (last ? ' · zuletzt ' + esc(last.created.slice(8, 10) + '.' + last.created.slice(5, 7) + '.') : '') + (S.prefilled ? ' · Name und Adresse aus der letzten Bestellung' : '') + '</p>';
+		var last = c.orders[0], h = '<p class="kx-known"><b>Stammkunde</b> · ' + c.n + (c.n === 1 ? ' Bestellung' : ' Bestellungen') + (last ? ' · zuletzt ' + esc(last.created.slice(8, 10) + '.' + last.created.slice(5, 7) + '.') : '') + (S.prefilled ? (book(c).length ? ' · Name und Adresse von der Kundenkarte' : ' · Name und Adresse aus der letzten Bestellung') : '') + '</p>';
 		if (last && last.items.length) { h += '<button type="button" class="kx-last" data-i="0"><span class="kx-last-l">Wie letztes Mal</span><span class="kx-last-t">' + esc(orderSummary(last)) + '</span><b>' + money(last.total) + '</b></button>'; }
 		if (c.orders.length > 1) { h += '<details class="kx-older"><summary>Frühere Bestellungen</summary>' + c.orders.slice(1).map(function (o, i) { return '<div class="kx-older-row"><span>' + esc(o.created.slice(8, 10) + '.' + o.created.slice(5, 7) + '.') + ' · ' + esc(orderSummary(o)) + ' · ' + money(o.total) + '</span><button type="button" class="kx-mini" data-i="' + (i + 1) + '">Übernehmen</button></div>'; }).join('') + '</details>'; }
 		root.innerHTML = cuHtml + h;
@@ -691,6 +700,8 @@
 			}).catch(function () { sb.disabled = false; setMsg('Keine Verbindung. Bitte noch einmal tippen.', 'warn'); });
 			return;
 		}
+		var ab = ev.target.closest('[data-addr]');
+		if (ab && S.customer) { var a = book(S.customer)[+ab.dataset.addr]; if (a) { sugClose(); setAddress(a); checkZone(); renderCust(); } return; }
 		var b = ev.target.closest('[data-i]'); if (!b || !S.customer) { return; }
 		var o = S.customer.orders[+b.dataset.i]; if (o) { applyOrder(o); backToSearch(); }
 	});

@@ -44,22 +44,74 @@ function shop_cust_uf_union(&$p, $a, $b) {
 }
 function shop_cust_digits($phone) { $d = preg_replace('/\D/', '', (string)$phone); return $d; }
 
-// the till: guests whose name contains every typed word, from the past orders with a phone number - one entry per number,
-// the newest name and number, the address of the newest delivery. Portal orders carry proxy numbers and are left out.
+// ---- what the staff keep about a customer: the right spelling of the name and up to five addresses. It lies on top of the
+// orders, which stay as they were taken. Both tables hang on a guest key, like the notes.
+const SHOP_CUST_ADDR_MAX = 5;
+function shop_cust_profile_schema() {
+	static $done = false;
+	if ($done) { return; }
+	fb_exec("CREATE TABLE IF NOT EXISTS ".fb_t('tp_shop_customer_names')." (ckey VARCHAR(64) NOT NULL PRIMARY KEY, name VARCHAR(120) NOT NULL, updated_at DATETIME NOT NULL, updated_by VARCHAR(60) NOT NULL DEFAULT '') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+	fb_exec("CREATE TABLE IF NOT EXISTS ".fb_t('tp_shop_customer_addresses')." (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, ckey VARCHAR(64) NOT NULL, label VARCHAR(40) NOT NULL DEFAULT '', street VARCHAR(160) NOT NULL, zip VARCHAR(10) NOT NULL DEFAULT '', city VARCHAR(80) NOT NULL DEFAULT '', note VARCHAR(200) NOT NULL DEFAULT '', is_default TINYINT NOT NULL DEFAULT 0, updated_at DATETIME NOT NULL, KEY ckey (ckey)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+	$done = true;
+}
+
+// name and addresses of the caller are taken from the address book; $addresses = up to five, one of them the default
+function shop_cust_profile_save($id, $name, $addresses, $by) {
+	$c = shop_cust_find($id); if (!$c) { return array('ok' => false, 'error' => 'Diesen Kunden gibt es nicht mehr.'); }
+	$clean = function ($v, $max) { return mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$v)), 0, $max); };
+	$name = $clean($name, 120);
+	$list = array(); $default = -1;
+	foreach (is_array($addresses) ? $addresses : array() as $a) {
+		if (!is_array($a)) { continue; }
+		$row = array();
+		foreach (array('label' => 40, 'street' => 160, 'zip' => 10, 'city' => 80, 'note' => 200) as $f => $max) { $row[$f] = $clean(isset($a[$f]) ? $a[$f] : '', $max); }
+		if (implode('', $row) === '') { continue; }
+		if ($row['street'] === '') { return array('ok' => false, 'error' => 'Bei einer Adresse fehlt die Straße. Bitte eintragen oder die Adresse entfernen.'); }
+		if (!empty($a['is_default']) && $default < 0) { $default = count($list); }
+		$list[] = $row;
+	}
+	if (count($list) > SHOP_CUST_ADDR_MAX) { return array('ok' => false, 'error' => 'Höchstens '.SHOP_CUST_ADDR_MAX.' Adressen je Kunde.'); }
+	if ($default < 0) { $default = 0; }
+	$in = shop_cust_in($c['keys']); $now = date('Y-m-d H:i:s');
+	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_names')." WHERE ckey IN ($in)");
+	// the name as the last order has it needs no entry
+	if ($name !== '' && $name !== $c['name_orig']) { fb_exec("INSERT INTO ".fb_t('tp_shop_customer_names')." (ckey, name, updated_at, updated_by) VALUES (?, ?, ?, ?)", 'ssss', array($c['id'], $name, $now, mb_substr((string)$by, 0, 60))); }
+	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_addresses')." WHERE ckey IN ($in)");
+	foreach ($list as $i => $r) {
+		fb_exec("INSERT INTO ".fb_t('tp_shop_customer_addresses')." (ckey, label, street, zip, city, note, is_default, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", 'ssssssis',
+			array($c['id'], $r['label'], $r['street'], $r['zip'], $r['city'], $r['note'], $i === $default ? 1 : 0, $now));
+	}
+	shop_cust_log($c['id'], 'profile', 'Name und Adressen gespeichert (Adressen: '.count($list).')', $by);
+	shop_cust_index(true);
+	return array('ok' => true);
+}
+
+// the till: guests whose name contains every typed word - by the name in the address book or in a past order. One entry per
+// number; the address is the default of the address book, else that of the newest delivery. Portal orders carry proxy numbers.
 function shop_pos_guest_search($q) {
 	$words = array_slice(preg_split('/\s+/u', trim((string)$q), -1, PREG_SPLIT_NO_EMPTY), 0, 3);
 	if (mb_strlen(implode('', $words)) < 3) { return array(); }
+	$byKey = array(); $idx = shop_cust_index();
+	foreach ($idx as $id => $c) { foreach ($c['keys'] as $k) { $byKey[$k] = $id; } }
 	$where = ''; $args = array();
 	foreach ($words as $w) { $where .= ' AND customer_name LIKE ?'; $args[] = '%'.addcslashes($w, '%_\\').'%'; }
 	$rows = fb_rows("SELECT customer_name, phone, type, street, zip, city, address_note FROM ".fb_t('tp_shop_orders')."
 		WHERE is_test = 0 AND status NOT IN ('cancelled', 'failed', 'pending') AND phone <> '' AND source NOT IN ('uber_eats', 'lieferando', 'courier')$where
 		ORDER BY id DESC LIMIT 300", str_repeat('s', count($args)), $args);
+	// customers whose corrected name matches although no order is written that way
+	foreach ($idx as $c) {
+		if ($c['name_fix'] === '' || $c['phone'] === '' || strpos($c['phone'], '*') !== false) { continue; }
+		foreach ($words as $w) { if (mb_stripos($c['name_fix'], $w) === false) { continue 2; } }
+		array_unshift($rows, array('customer_name' => $c['name_fix'], 'phone' => $c['phone'], 'type' => 'pickup', 'street' => '', 'zip' => '', 'city' => '', 'address_note' => ''));
+	}
 	$out = array();
 	foreach ($rows as $r) {
 		$k = shop_coupon_guest_keys($r['phone'], '')[0]; if ($k === '') { $k = $r['phone']; }
 		if (!isset($out[$k])) {
 			if (count($out) >= 6) { continue; }
-			$out[$k] = array('name' => $r['customer_name'], 'phone' => $r['phone'], 'street' => '', 'zip' => '', 'city' => '', 'address_note' => '');
+			$c = isset($byKey[$k]) ? $idx[$byKey[$k]] : null;
+			$out[$k] = array('name' => $c && $c['name_fix'] !== '' ? $c['name_fix'] : $r['customer_name'], 'phone' => $r['phone'], 'street' => '', 'zip' => '', 'city' => '', 'address_note' => '');
+			if ($c && $c['addresses']) { $a = $c['addresses'][0]; $out[$k]['street'] = $a['street']; $out[$k]['zip'] = $a['zip']; $out[$k]['city'] = $a['city']; $out[$k]['address_note'] = $a['note']; }
 		}
 		if ($out[$k]['street'] === '' && $r['type'] === 'delivery' && $r['street'] !== '') {
 			foreach (array('street', 'zip', 'city', 'address_note') as $f) { $out[$k][$f] = (string)$r[$f]; }
@@ -91,6 +143,9 @@ function shop_cust_index($reset = false) {
 		WHERE source = 'stamp' AND active = 1 AND used < max_uses AND (valid_until IS NULL OR valid_until > ?) AND (guest_key <> '' OR guest_key2 <> '') GROUP BY guest_key, guest_key2", 's', array($now));
 	$notes = fb_rows("SELECT ckey, note, flags FROM ".$t('tp_shop_customer_notes'));
 	$links = fb_rows("SELECT a, b FROM ".$t('tp_shop_customer_links'));
+	shop_cust_profile_schema();
+	$names = fb_rows("SELECT ckey, name FROM ".$t('tp_shop_customer_names')." ORDER BY updated_at");
+	$addrs = fb_rows("SELECT ckey, label, street, zip, city, note FROM ".$t('tp_shop_customer_addresses')." ORDER BY is_default DESC, id");
 	$clean = function ($k) { return ($k === '-' || $k === null) ? '' : (string)$k; };
 	foreach ($pairs as $r) { $a = $clean($r['k1']); $b = $clean($r['k2']); if ($a !== '') { shop_cust_uf_find($p, $a); } if ($b !== '') { shop_cust_uf_find($p, $b); } shop_cust_uf_union($p, $a, $b); }
 	foreach ($accs as $r) { $a = $clean($r['key_phone']); $b = $clean($r['key_mail']); if ($a !== '') { shop_cust_uf_find($p, $a); } if ($b !== '') { shop_cust_uf_find($p, $b); } shop_cust_uf_union($p, $a, $b); }
@@ -98,7 +153,7 @@ function shop_cust_index($reset = false) {
 	foreach ($links as $r) { shop_cust_uf_find($p, $r['a']); shop_cust_uf_find($p, $r['b']); shop_cust_uf_union($p, $r['a'], $r['b']); }
 	$rec = function ($root) use (&$recs) {
 		if (!isset($recs[$root])) { $recs[$root] = array('id' => $root, 'keys' => array(), 'name' => '', 'phone' => '', 'email' => '', 'n' => 0, 'n_recent' => 0, 'bad' => 0, 'rev' => 0, 'first_at' => '', 'last_at' => '', 'accounts' => array(), 'blocked' => false,
-			'stamps' => 0, 'stamp_until' => '', 'voucher' => 0, 'voucher_value' => 0, 'note' => '', 'flags' => array(), 'seen' => ''); }
+			'stamps' => 0, 'stamp_until' => '', 'voucher' => 0, 'voucher_value' => 0, 'note' => '', 'flags' => array(), 'seen' => '', 'name_fix' => '', 'name_orig' => '', 'addresses' => array()); }
 		return $recs[$root];
 	};
 	foreach (array_keys($p) as $k) { $root = shop_cust_uf_find($p, $k); $r = $rec($root); $recs[$root]['keys'][] = $k; }
@@ -127,10 +182,30 @@ function shop_cust_index($reset = false) {
 	foreach ($stamps as $s) { $key = $clean($s['k1']) !== '' ? $clean($s['k1']) : $clean($s['k2']); if ($key === '') { continue; } $root = shop_cust_uf_find($p, $key); $rec($root); $c = &$recs[$root]; $c['stamps'] += (int)$s['c']; if ($c['stamp_until'] === '' || $s['expd'] < $c['stamp_until']) { $c['stamp_until'] = (string)$s['expd']; } unset($c); }
 	foreach ($vouch as $s) { $key = $clean($s['k1']) !== '' ? $clean($s['k1']) : $clean($s['k2']); if ($key === '') { continue; } $root = shop_cust_uf_find($p, $key); $rec($root); $c = &$recs[$root]; $c['voucher'] += (int)$s['c']; $c['voucher_value'] = max($c['voucher_value'], (int)$s['v']); unset($c); }
 	foreach ($notes as $nt) { if (!isset($p[$nt['ckey']])) { continue; } $root = shop_cust_uf_find($p, $nt['ckey']); $rec($root); $recs[$root]['note'] = trim((string)$nt['note'] ?: $recs[$root]['note']); foreach (array_filter(explode(',', (string)$nt['flags'])) as $f) { $recs[$root]['flags'][$f] = true; } }
+	foreach ($names as $nm) { if (!isset($p[$nm['ckey']])) { continue; } $root = shop_cust_uf_find($p, $nm['ckey']); $rec($root); $recs[$root]['name_fix'] = (string)$nm['name']; }
+	foreach ($addrs as $a) {
+		if (!isset($p[$a['ckey']])) { continue; }
+		$root = shop_cust_uf_find($p, $a['ckey']); $rec($root);
+		$recs[$root]['addresses'][] = array('label' => $a['label'], 'street' => $a['street'], 'zip' => $a['zip'], 'city' => $a['city'], 'note' => $a['note'], 'is_default' => !$recs[$root]['addresses']);
+	}
+	// a shared card ("Gemeinsam stempeln"): everybody on it sees the stamps and the stamp voucher of all
+	shop_stamp_share_schema();
+	$groups = array();
+	foreach (fb_rows("SELECT grp, khash FROM ".$t('tp_shop_stamp_share')) as $r) {
+		if (!isset($p[$r['khash']])) { continue; }
+		$root = shop_cust_uf_find($p, $r['khash']); $rec($root); $groups[$r['grp']][$root] = true;
+	}
+	foreach ($groups as $set) {
+		if (count($set) < 2) { continue; }
+		$sum = 0; $until = ''; $vn = 0; $vv = 0;
+		foreach (array_keys($set) as $root) { $c = $recs[$root]; $sum += $c['stamps']; $vn += $c['voucher']; $vv = max($vv, $c['voucher_value']); if ($c['stamp_until'] !== '' && ($until === '' || $c['stamp_until'] < $until)) { $until = $c['stamp_until']; } }
+		foreach (array_keys($set) as $root) { $recs[$root]['stamps'] = $sum; $recs[$root]['stamp_until'] = $until; $recs[$root]['voucher'] = $vn; $recs[$root]['voucher_value'] = $vv; }
+	}
 	$out = array();
 	foreach ($recs as $root => $c) {
+		$c['name_orig'] = $c['name']; if ($c['name_fix'] !== '') { $c['name'] = $c['name_fix']; }
 		sort($c['keys']); $c['id'] = $c['keys'] ? $c['keys'][0] : $root; $c['flags'] = array_keys($c['flags']);
-		$c['digits'] = shop_cust_digits($c['phone']); $c['search'] = mb_strtolower($c['name'].' '.$c['email'].' '.$c['note']);
+		$c['digits'] = shop_cust_digits($c['phone']); $c['search'] = mb_strtolower($c['name'].' '.$c['name_orig'].' '.$c['email'].' '.$c['note']);
 		$out[$c['id']] = $c;
 	}
 	$idx = $out;
@@ -212,6 +287,11 @@ function shop_cust_card($id) {
 	foreach (fb_rows("SELECT i.title, SUM(i.qty) q FROM ".fb_t('tp_shop_order_items')." i JOIN ".fb_t('tp_shop_orders')." o ON o.id = i.order_id WHERE o.is_test = 0 AND o.status NOT IN ('pending', 'cancelled', 'failed') AND $og GROUP BY i.title ORDER BY q DESC, i.title LIMIT 3") as $r) { $top[] = array($r['title'], (int)$r['q']); }
 	$pay = array();
 	foreach (fb_rows("SELECT payment_method pm, COUNT(*) n FROM ".fb_t('tp_shop_orders')." o WHERE o.is_test = 0 AND o.status NOT IN ('pending', 'cancelled', 'failed') AND $og GROUP BY payment_method") as $r) { $pay[$r['pm']] = (int)$r['n']; }
+	// delivery addresses of past orders, to take into the address book with one tap
+	$known = array();
+	foreach (fb_rows("SELECT street, zip, city, address_note, MAX(o.id) last_id FROM ".fb_t('tp_shop_orders')." o WHERE o.is_test = 0 AND o.status <> 'pending' AND o.type = 'delivery' AND o.street <> '' AND $og GROUP BY street, zip, city, address_note ORDER BY last_id DESC LIMIT 8") as $r) {
+		$known[] = array('street' => $r['street'], 'zip' => $r['zip'], 'city' => $r['city'], 'note' => $r['address_note']);
+	}
 	$accounts = array();
 	if ($c['accounts']) {
 		foreach (fb_rows("SELECT id, mask_phone, mask_mail, name, contact_phone, contact_mail, created_at, last_login_at, blocked, addr_street, addr_zip, addr_city FROM ".fb_t('tp_shop_accounts')." WHERE id IN (".implode(',', array_map('intval', $c['accounts'])).") ORDER BY id") as $a) {
@@ -220,11 +300,12 @@ function shop_cust_card($id) {
 		}
 	}
 	$now = date('Y-m-d H:i:s'); $st = array();
-	foreach (fb_rows("SELECT id, order_id, base_cents, earned_at, expires_at, coupon_id FROM ".fb_t('tp_shop_stamps')." WHERE $m ORDER BY earned_at DESC, id DESC LIMIT 30") as $s) {
-		$st[] = array('id' => (int)$s['id'], 'manual' => (int)$s['order_id'] < 0, 'at' => substr($s['earned_at'], 0, 10), 'until' => substr($s['expires_at'], 0, 10), 'state' => $s['coupon_id'] !== null ? 'used' : ($s['expires_at'] <= $now ? 'expired' : 'open'), 'base' => (int)$s['base_cents'], 'order_id' => (int)$s['order_id']);
+	foreach (fb_rows("SELECT id, order_id, base_cents, earned_at, expires_at, coupon_id, guest_key, guest_key2 FROM ".fb_t('tp_shop_stamps')." WHERE ".shop_stamp_share_sql($c['keys'])." ORDER BY earned_at DESC, id DESC LIMIT 30") as $s) {
+		$st[] = array('id' => (int)$s['id'], 'manual' => (int)$s['order_id'] < 0, 'at' => substr($s['earned_at'], 0, 10), 'until' => substr($s['expires_at'], 0, 10), 'state' => $s['coupon_id'] !== null ? 'used' : ($s['expires_at'] <= $now ? 'expired' : 'open'), 'base' => (int)$s['base_cents'], 'order_id' => (int)$s['order_id'],
+			'other' => !in_array($s['guest_key'], $c['keys'], true) && !in_array($s['guest_key2'], $c['keys'], true));
 	}
 	$vo = array();
-	foreach (fb_rows("SELECT id, code, note, value, valid_until, used, max_uses, active, created_at FROM ".fb_t('tp_shop_coupons')." WHERE source = 'stamp' AND $m ORDER BY id DESC LIMIT 10") as $v) {
+	foreach (fb_rows("SELECT id, code, note, value, valid_until, used, max_uses, active, created_at FROM ".fb_t('tp_shop_coupons')." WHERE source = 'stamp' AND ".shop_stamp_share_sql($c['keys'])." ORDER BY id DESC LIMIT 10") as $v) {
 		$live = !empty($v['active']) && (int)$v['used'] < (int)$v['max_uses'] && (!$v['valid_until'] || $v['valid_until'] > $now);
 		$vo[] = array('id' => (int)$v['id'], 'code' => $v['code'], 'note' => $v['note'], 'value' => (int)$v['value'], 'until' => $v['valid_until'] ? substr($v['valid_until'], 0, 10) : '', 'state' => $live ? 'live' : ((int)$v['used'] >= (int)$v['max_uses'] ? 'used' : (empty($v['active']) ? 'blocked' : 'expired')));
 	}
@@ -232,7 +313,7 @@ function shop_cust_card($id) {
 	foreach (fb_rows("SELECT a, b FROM ".fb_t('tp_shop_customer_links')." WHERE a IN (".shop_cust_in($c['keys']).") OR b IN (".shop_cust_in($c['keys']).")") as $l) { $links[] = array($l['a'], $l['b']); }
 	$log = array();
 	foreach (fb_rows("SELECT event, detail, by_user, at FROM ".fb_t('tp_shop_customer_log')." WHERE ckey IN (".shop_cust_in($c['keys']).") ORDER BY id DESC LIMIT 25") as $l) { $log[] = array('event' => $l['event'], 'detail' => $l['detail'], 'by' => $l['by_user'], 'at' => substr($l['at'], 0, 16)); }
-	return array('id' => $c['id'], 'name' => $c['name'] !== '' ? $c['name'] : 'Ohne Namen', 'phone' => $c['phone'], 'email' => $c['email'], 'ident' => $ident, 'n' => $c['n'], 'rev' => $c['rev'], 'avg' => $c['n'] ? (int)round($c['rev'] / $c['n']) : 0, 'bad' => $c['bad'],
+	return array('id' => $c['id'], 'name' => $c['name'] !== '' ? $c['name'] : 'Ohne Namen', 'phone' => $c['phone'], 'email' => $c['email'], 'name_raw' => $c['name'], 'name_orig' => $c['name_orig'], 'addresses' => $c['addresses'], 'known' => $known, 'share' => shop_cust_share_partners($c), 'address_max' => SHOP_CUST_ADDR_MAX, 'ident' => $ident, 'n' => $c['n'], 'rev' => $c['rev'], 'avg' => $c['n'] ? (int)round($c['rev'] / $c['n']) : 0, 'bad' => $c['bad'],
 		'first' => $c['first_at'] ? substr($c['first_at'], 0, 10) : '', 'last' => $c['last_at'] ? substr($c['last_at'], 0, 10) : '', 'top' => $top, 'pay' => $pay, 'accounts' => $accounts, 'blocked' => $c['blocked'],
 		'goal' => $cfg['goal'], 'percent' => $cfg['percent'], 'stamps_open' => $c['stamps'], 'stamp_until' => $c['stamp_until'] ? substr($c['stamp_until'], 0, 10) : '', 'stamps' => $st, 'vouchers' => $vo, 'note' => $c['note'], 'flags' => $c['flags'], 'flag_labels' => shop_cust_flag_labels(),
 		'links' => $links, 'orders' => $orders, 'log' => $log, 'multi_keys' => count($c['keys']) > 2, 'suggest' => shop_cust_stamp_suggest($c), 'contact' => shop_cust_contact($c));
@@ -310,7 +391,7 @@ function shop_cust_stamp_add($id, $base, $reason, $by, $notify = false) {
 function shop_cust_stamp_base($id, $stampId, $base, $by) {
 	$c = shop_cust_find($id); if (!$c) { return array('ok' => false, 'error' => 'Diesen Kunden gibt es nicht mehr.'); }
 	$base = (int)$base; if ($base < 100 || $base > 10000) { return array('ok' => false, 'error' => 'Der Grundbetrag liegt zwischen 1,00 und 100,00 Euro.'); }
-	$s = fb_row("SELECT id, order_id, coupon_id, base_cents FROM ".fb_t('tp_shop_stamps')." WHERE id = ? AND ".shop_cust_match($c['keys']), 'i', array((int)$stampId));
+	$s = fb_row("SELECT id, order_id, coupon_id, base_cents FROM ".fb_t('tp_shop_stamps')." WHERE id = ? AND ".shop_stamp_share_sql($c['keys']), 'i', array((int)$stampId));
 	if (!$s) { return array('ok' => false, 'error' => 'Diesen Stempel gibt es nicht.'); }
 	if ((int)$s['order_id'] >= 0) { return array('ok' => false, 'error' => 'Nur Stempel von Hand lassen sich ändern. Ein Stempel aus einer Bestellung hält den Betrag fest, den der Gast bezahlt hat.'); }
 	if ($s['coupon_id'] !== null) { return array('ok' => false, 'error' => 'Dieser Stempel ist schon Teil eines Gutscheins und lässt sich nicht mehr ändern.'); }
@@ -321,7 +402,7 @@ function shop_cust_stamp_base($id, $stampId, $base, $by) {
 }
 function shop_cust_stamp_remove($id, $stampId, $reason, $by) {
 	$c = shop_cust_find($id); if (!$c) { return array('ok' => false, 'error' => 'Diesen Kunden gibt es nicht mehr.'); }
-	$s = fb_row("SELECT id, coupon_id, guest_key, guest_key2 FROM ".fb_t('tp_shop_stamps')." WHERE id = ? AND ".shop_cust_match($c['keys']), 'i', array((int)$stampId));
+	$s = fb_row("SELECT id, coupon_id, guest_key, guest_key2 FROM ".fb_t('tp_shop_stamps')." WHERE id = ? AND ".shop_stamp_share_sql($c['keys']), 'i', array((int)$stampId));
 	if (!$s) { return array('ok' => false, 'error' => 'Diesen Stempel gibt es nicht.'); }
 	if ($s['coupon_id'] !== null) { return array('ok' => false, 'error' => 'Dieser Stempel ist schon Teil eines Gutscheins.'); }
 	fb_exec("DELETE FROM ".fb_t('tp_shop_stamps')." WHERE id = ? AND coupon_id IS NULL", 'i', array((int)$stampId));
@@ -345,7 +426,7 @@ function shop_cust_coupon_issue($id, $value, $days, $reason, $by, $notify = fals
 }
 function shop_cust_coupon_toggle($id, $couponId, $by) {
 	$c = shop_cust_find($id); if (!$c) { return array('ok' => false, 'error' => 'Diesen Kunden gibt es nicht mehr.'); }
-	$v = fb_row("SELECT id, code, active FROM ".fb_t('tp_shop_coupons')." WHERE id = ? AND source = 'stamp' AND ".shop_cust_match($c['keys']), 'i', array((int)$couponId));
+	$v = fb_row("SELECT id, code, active FROM ".fb_t('tp_shop_coupons')." WHERE id = ? AND source = 'stamp' AND ".shop_stamp_share_sql($c['keys']), 'i', array((int)$couponId));
 	if (!$v) { return array('ok' => false, 'error' => 'Diesen Gutschein gibt es nicht.'); }
 	$new = empty($v['active']) ? 1 : 0;
 	fb_exec("UPDATE ".fb_t('tp_shop_coupons')." SET active = ? WHERE id = ?", 'ii', array($new, (int)$v['id']));
@@ -394,6 +475,40 @@ function shop_cust_unlink($id, $by) {
 	return array('ok' => true);
 }
 
+// "Gemeinsam stempeln": the others on the stamp card of this customer
+function shop_cust_share_partners($c) {
+	$out = array();
+	foreach (shop_stamp_share_persons($c['keys']) as $keys) {
+		$o = shop_cust_find_by_keys($keys);
+		if ($o && $o['id'] !== $c['id']) { $out[$o['id']] = array('id' => $o['id'], 'name' => $o['name'] !== '' ? $o['name'] : 'Ohne Namen', 'phone' => $o['phone']); }
+	}
+	return array_values($out);
+}
+function shop_cust_share_add($id, $otherId, $by) {
+	$a = shop_cust_find($id); $b = shop_cust_find($otherId);
+	if (!$a || !$b || $a['id'] === $b['id']) { return array('ok' => false, 'error' => 'Diese beiden Kunden lassen sich nicht auf eine Karte legen.'); }
+	$r = shop_stamp_share_add($a['id'], $a['keys'], $b['id'], $b['keys'], $by);
+	if (!$r['ok']) { return $r; }
+	shop_cust_log($a['id'], 'share', 'Gemeinsam stempeln mit '.($b['name'] !== '' ? $b['name'] : 'Kunde').' ('.$b['phone'].')', $by);
+	shop_cust_log($b['id'], 'share', 'Gemeinsam stempeln mit '.($a['name'] !== '' ? $a['name'] : 'Kunde').' ('.$a['phone'].')', $by);
+	shop_cust_index(true);
+	// together the card may be full already: the voucher is made now and the guest told, like after an order
+	$made = 0; $nc = shop_cust_find($a['id']);
+	if ($nc) {
+		$keys = shop_cust_keys($nc);
+		if (shop_stamp_has_keys($keys)) { $ct = shop_cust_contact($nc); $made = shop_stamp_check($keys, $nc['phone'], $ct['mail'] !== '' ? $ct['mail'] : $nc['email'], $nc['name']); }
+		if ($made > 0) { shop_cust_log($nc['id'], 'stamp~', 'Gemeinsame Karte voll, Gutschein ausgestellt', $by); shop_cust_index(true); }
+	}
+	return array('ok' => true, 'msg' => 'Beide stempeln jetzt auf einer Karte.'.($made > 0 ? ' Sie ist voll, der Gutschein ist ausgestellt.' : ''));
+}
+function shop_cust_share_remove($id, $by) {
+	$c = shop_cust_find($id); if (!$c) { return array('ok' => false, 'error' => 'Diesen Kunden gibt es nicht mehr.'); }
+	if (!shop_stamp_share_remove($c['keys'])) { return array('ok' => false, 'error' => 'Dieser Kunde stempelt nicht gemeinsam.'); }
+	shop_cust_log($c['id'], 'unshare', 'Gemeinsames Stempeln beendet', $by);
+	shop_cust_index(true);
+	return array('ok' => true);
+}
+
 // deletes the person, keeps the numbers: orders stay for the books without name, contact, address and note; account, stamps, vouchers, favorites, note, links and log go
 function shop_cust_erase($id, $confirm, $by) {
 	$c = shop_cust_find($id); if (!$c) { return array('ok' => false, 'error' => 'Diesen Kunden gibt es nicht mehr.'); }
@@ -414,6 +529,10 @@ function shop_cust_erase($id, $confirm, $by) {
 	fb_exec("DELETE FROM ".fb_t('tp_shop_accounts')." WHERE id IN ($accIds)");
 	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_notes')." WHERE ckey IN ($in)");
 	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_links')." WHERE a IN ($in) OR b IN ($in)");
+	shop_stamp_share_remove($c['keys']);
+	shop_cust_profile_schema();
+	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_names')." WHERE ckey IN ($in)");
+	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_addresses')." WHERE ckey IN ($in)");
 	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_log')." WHERE ckey IN ($in)");
 	shop_cust_log('', 'erase', 'Kunde gelöscht, '.$n.' Bestellungen ohne Personenbezug behalten', $by);
 	shop_cust_index(true);

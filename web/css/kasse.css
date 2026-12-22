@@ -227,3 +227,6 @@ body.kx-mode #wrapper { margin: 10px 14px 0; }
 .kx-gv-box[hidden] { display: none; }
 .kx-gv-msg { margin: 8px 0 0; min-height: 18px; font-size: 14px; color: var(--text-muted, #a89e8c); }
 .kx-gv-msg.is-bad { color: var(--danger, #e2867c); }
+/* the addresses of the caller's customer card, one tap fills the address */
+.kx .kx-addrs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.kx .kx-addrs .kx-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

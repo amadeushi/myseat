@@ -14,7 +14,7 @@
 	var FLAGS = { stamm: 'Stammgast', vip: 'VIP', allergie: 'Allergie', vorsicht: 'Vorsicht', passend: 'Nur passend bar', ohnestempel: 'Am Telefon nicht stempeln' };
 	var STATUS = { new: 'neu', accepted: 'angenommen', preparing: 'in der Küche', ready: 'fertig', delivering: 'unterwegs', done: 'erledigt', cancelled: 'storniert', failed: 'fehlgeschlagen' };
 	var REASONS = ['Kulanz', 'Reklamation', 'Korrektur', 'Sonstiges'];
-	var S = { notify: true, stampBase: 0, editStamp: 0, editBase: 0, view: 'all', q: '', rows: [], total: 0, counts: {}, unassigned: 0, sel: null, card: null, panel: '', draft: null, reason: '', amount: 0, amtTxt: '', sbTxt: '', days: 30, kb: -1 }, listSeq = 0, cardSeq = 0, msgTimer = null;
+	var S = { notify: true, stampBase: 0, editStamp: 0, editBase: 0, view: 'all', q: '', rows: [], total: 0, counts: {}, unassigned: 0, sel: null, card: null, panel: '', prof: null, draft: null, reason: '', amount: 0, amtTxt: '', sbTxt: '', days: 30, kb: -1 }, listSeq = 0, cardSeq = 0, msgTimer = null;
 
 	function get(op, params) {
 		var u = URL_AJAX + '?op=' + op; Object.keys(params || {}).forEach(function (k) { u += '&' + k + '=' + encodeURIComponent(params[k]); });
@@ -72,6 +72,50 @@
 	}
 	function sec(title, body, cls) { return '<section class="cu-sec' + (cls ? ' ' + cls : '') + '"><h5>' + esc(title) + '</h5>' + body + '</section>'; }
 
+	// ---- name and addresses: what the till fills in for this customer; past orders are not rewritten
+	function addrLine(a) { return [a.street, [a.zip, a.city].filter(Boolean).join(' ')].filter(Boolean).join(', '); }
+	function addrKey(a) { return (a.street + '|' + a.zip).toLowerCase().replace(/[\s.,]+/g, ''); }
+	function profileHtml(c) {
+		if (S.panel !== 'profile' || !S.prof) {
+			var list = c.addresses.length ? '<div class="cu-list2">' + c.addresses.map(function (a) {
+				return '<div class="cu-li"><span>' + (a.label ? '<b>' + esc(a.label) + '</b> · ' : '') + esc(addrLine(a)) + (a.note ? ' · ' + esc(a.note) : '') + '</span>' + (a.is_default && c.addresses.length > 1 ? '<span class="cu-li-s">Standard</span>' : '') + '</div>';
+			}).join('') + '</div>' : '<p class="cu-hint">Noch keine Adresse hinterlegt. Die Kasse nimmt die der letzten Lieferung.</p>';
+			return list + (c.name_orig && c.name_raw !== c.name_orig ? '<p class="cu-hint">Name korrigiert, in der letzten Bestellung steht „' + esc(c.name_orig) + '“.</p>' : '') +
+				'<div class="cu-acts"><button type="button" class="cu-btn" data-act="prof-open">Name und Adressen bearbeiten</button></div>';
+		}
+		var p = S.prof, have = p.addresses.map(addrKey), free = p.addresses.length < c.address_max;
+		var field = function (i, k, label, max, cls) { return '<label class="cu-pf' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><input type="text" data-pf="' + k + '" data-i="' + i + '" maxlength="' + max + '" value="' + esc(p.addresses[i][k]) + '" autocomplete="off"/></label>'; };
+		var h = '<div class="cu-form"><label class="cu-pf"><span>Name</span><input type="text" id="cu-pname" maxlength="120" value="' + esc(p.name) + '" autocomplete="off"/></label>';
+		h += p.addresses.map(function (a, i) {
+			return '<fieldset class="cu-addr"><legend>Adresse ' + (i + 1) + '</legend>' + field(i, 'label', 'Bezeichnung (z. B. Büro)', 40) + field(i, 'street', 'Straße und Hausnummer', 160) +
+				'<div class="cu-pf-row">' + field(i, 'zip', 'PLZ', 10, 'is-zip') + field(i, 'city', 'Ort', 80) + '</div>' + field(i, 'note', 'Hinweis zur Adresse', 200) +
+				'<div class="cu-acts"><label class="cu-check"><input type="radio" name="cu-default" data-def="' + i + '"' + (a.is_default ? ' checked' : '') + '/> Standard</label><button type="button" class="cu-mini" data-act="prof-del" data-v="' + i + '">Entfernen</button></div></fieldset>';
+		}).join('');
+		var old = free ? c.known.filter(function (k) { return have.indexOf(addrKey(k)) < 0; }) : [];
+		if (old.length) { h += '<p class="cu-lbl">Aus früheren Lieferungen übernehmen</p><div class="cu-chips">' + old.map(function (k) { return '<button type="button" class="cu-chip" data-act="prof-known" data-v="' + c.known.indexOf(k) + '">' + esc(addrLine(k)) + '</button>'; }).join('') + '</div>'; }
+		return h + '<div class="cu-acts">' + (free ? '<button type="button" class="cu-btn" data-act="prof-add">+ Adresse</button>' : '') + '<button type="button" class="cu-btn is-gold" data-act="prof-save">Speichern</button><button type="button" class="cu-btn" data-act="panel" data-v="">Abbrechen</button></div></div>';
+	}
+	// what is typed lives in S.prof, so a redraw of the card does not lose it
+	function profRead() {
+		if (!S.prof || S.panel !== 'profile') { return; }
+		var n = $('#cu-pname'); if (n) { S.prof.name = n.value; }
+		Array.prototype.forEach.call(document.querySelectorAll('#cu-card [data-pf]'), function (e) { var a = S.prof.addresses[+e.dataset.i]; if (a) { a[e.dataset.pf] = e.value; } });
+		Array.prototype.forEach.call(document.querySelectorAll('#cu-card [data-def]'), function (e) { var a = S.prof.addresses[+e.dataset.def]; if (a) { a.is_default = e.checked; } });
+	}
+	function profAct(act, v, c) {
+		var blank = { label: '', street: '', zip: '', city: '', note: '', is_default: false };
+		if (act === 'prof-open') {
+			keepDraft(); S.panel = 'profile'; S.prof = { name: c.name_raw, addresses: c.addresses.map(function (a) { return Object.assign({}, a); }) };
+		} else {
+			profRead();
+			if (act === 'prof-add') { S.prof.addresses.push(Object.assign({}, blank, { is_default: !S.prof.addresses.length })); }
+			if (act === 'prof-known') { S.prof.addresses.push(Object.assign({}, blank, c.known[+v], { is_default: !S.prof.addresses.length })); }
+			if (act === 'prof-del') { var gone = S.prof.addresses.splice(+v, 1)[0]; if (gone && gone.is_default && S.prof.addresses.length) { S.prof.addresses[0].is_default = true; } }
+			if (act === 'prof-save') { mutate('profile', { name: S.prof.name, addresses: S.prof.addresses }, 'Gespeichert.'); return; }
+		}
+		renderCard();
+	}
+
 	function cardHtml(c) {
 		var h = '<header class="cu-head"><div class="cu-head-main"><h4>' + esc(c.name) + '</h4><p>' + esc([c.phone, c.email].filter(Boolean).join(' · ') || 'Keine Kontaktdaten') + '</p>' +
 			'<p class="cu-head-s">' + c.n + (c.n === 1 ? ' Bestellung' : ' Bestellungen') + (c.last ? ' · zuletzt ' + dmy(c.last) + ' (' + ago(c.last) + ')' : '') + '</p></div>' +
@@ -83,6 +127,8 @@
 		if (tags) { h += '<div class="cu-tags">' + tags + '</div>'; }
 		if (c.note) { h += '<p class="cu-note-big">' + esc(c.note) + '</p>'; }
 		h += '<p class="cu-msg" id="cu-msg" role="status" aria-live="polite"></p>';
+
+		h += sec('Name und Adressen', profileHtml(c));
 
 		// stamp card and vouchers
 		var st = '<div class="cu-stamp">' + dots(c.stamps_open, c.goal) + '<span class="cu-stamp-t"><b>' + c.stamps_open + ' von ' + c.goal + '</b>' + (c.stamp_until ? ' · verfällt ' + dmy(c.stamp_until) : '') + '</span></div>';
@@ -109,9 +155,15 @@
 		var open = c.stamps.filter(function (s) { return s.state === 'open'; });
 		if (open.length) { st += '<details class="cu-det"' + (S.editStamp ? ' open' : '') + '><summary>Stempel im Einzelnen</summary><div class="cu-list2">' + open.map(function (s) {
 			var edit = S.editStamp === s.id;
-			return '<div class="cu-li"><span>' + dmy(s.at) + (s.manual ? ' · von Hand' : ' · Bestellung') + ' · bis ' + dmy(s.until) + ' · Grundbetrag <b>' + esc(money(s.base)) + '</b></span>' +
+			return '<div class="cu-li"><span>' + dmy(s.at) + (s.manual ? ' · von Hand' : ' · Bestellung') + (s.other ? ' · gemeinsame Karte' : '') + ' · bis ' + dmy(s.until) + ' · Grundbetrag <b>' + esc(money(s.base)) + '</b></span>' +
 				(s.manual ? '<button type="button" class="cu-mini" data-act="stamp-edit" data-v="' + s.id + '" data-b="' + s.base + '">' + (edit ? 'Abbrechen' : 'Betrag ändern') + '</button>' : '') + '<button type="button" class="cu-mini" data-act="stamp-remove" data-v="' + s.id + '">Zurücknehmen</button></div>' +
 				(edit ? '<div class="cu-li cu-li-edit"><input type="text" id="cu-ebase" inputmode="decimal" aria-label="Neuer Grundbetrag in Euro" value="' + esc((S.editBase / 100).toFixed(2).replace('.', ',')) + '"/><button type="button" class="cu-mini is-gold" data-act="stamp-base-save" data-v="' + s.id + '">Speichern</button></div>' : ''); }).join('') + '</div></details>'; }
+		// one card for a household: the customers stay separate, only the stamps count together
+		if (c.share.length) {
+			st += '<div class="cu-share"><p><b>Gemeinsame Karte</b> mit ' + c.share.map(function (p) { return '<a href="main_page.php?p=13&c=' + esc(p.id) + '">' + esc(p.name) + '</a>' + (p.phone ? ' (' + esc(p.phone) + ')' : ''); }).join(', ') + '</p>' +
+				(canAdmin ? '<div class="cu-acts"><button type="button" class="cu-btn" data-act="unshare">Trennen</button><button type="button" class="cu-btn" data-act="panel" data-v="share">Weiteren Kunden dazunehmen</button></div>' : '') + '</div>';
+		} else if (canAdmin) { st += '<div class="cu-acts"><button type="button" class="cu-btn" data-act="panel" data-v="share">Gemeinsam stempeln</button></div>'; }
+		if (S.panel === 'share' && canAdmin) { st += '<div class="cu-form"><p><b>Ein Haushalt, eine Karte:</b> Name, Adressen und Bestellungen bleiben getrennt, die Stempel zählen zusammen, und jeder kann den Gutschein einlösen (einmal). Beide sehen im Konto Datum und Warenwert der Stempel des anderen. Bitte nur eintragen, wenn beide das möchten.</p><input type="search" id="cu-share-q" placeholder="Name oder Nummer des anderen Kunden" aria-label="Kunden für die gemeinsame Karte suchen" autocomplete="off"/><div class="cu-list2" id="cu-share-res"></div></div>'; }
 		h += sec('Stempelkarte und Gutscheine', st);
 
 		// numbers
@@ -179,7 +231,7 @@
 	}
 	// typing an own amount: the fixed amounts lose their mark right away (no re-render, the caret stays in the field)
 	function unpick(sel) { Array.prototype.forEach.call(document.querySelectorAll('#cu-card ' + sel), function (e) { e.classList.remove('is-on'); e.setAttribute('aria-pressed', 'false'); }); }
-	function keepDraft() { var n = $('#cu-note'); if (n) { S.draft = { note: n.value, flags: (S.draft ? S.draft.flags : S.card.flags).slice() }; } }
+	function keepDraft() { profRead(); var n = $('#cu-note'); if (n) { S.draft = { note: n.value, flags: (S.draft ? S.draft.flags : S.card.flags).slice() }; } }
 
 	$('#cu-card').addEventListener('click', function (ev) {
 		var c = S.card; if (!c) { return; }
@@ -191,7 +243,9 @@
 		var dy = ev.target.closest('[data-days]'); if (dy) { keepDraft(); S.days = +dy.dataset.days; renderCard(); return; }
 		var b = ev.target.closest('[data-act]'); if (!b) { return; }
 		var act = b.dataset.act, v = b.dataset.v;
-		if (act === 'panel') { keepDraft(); S.panel = S.panel === v ? '' : v; if (S.panel === 'stamp') { S.stampBase = c.suggest; S.sbTxt = [1000, 1500, 2000].indexOf(c.suggest) < 0 ? (c.suggest / 100).toFixed(2).replace('.', ',') : ''; } renderCard(); var li = $('#cu-link-q'); if (li) { li.focus(); } var ei = $('#cu-erase-in'); if (ei) { ei.focus(); } return; }
+		if (act.indexOf('prof-') === 0) { profAct(act, v, c); return; }
+		profRead();
+		if (act === 'panel') { keepDraft(); S.panel = S.panel === v ? '' : v; if (S.panel === 'stamp') { S.stampBase = c.suggest; S.sbTxt = [1000, 1500, 2000].indexOf(c.suggest) < 0 ? (c.suggest / 100).toFixed(2).replace('.', ',') : ''; } renderCard(); var li = $('#cu-link-q') || $('#cu-share-q'); if (li) { li.focus(); } var ei = $('#cu-erase-in'); if (ei) { ei.focus(); } return; }
 		if (act === 'note-save') { var n = $('#cu-note'); mutate('note', { note: n ? n.value : '', flags: (S.draft ? S.draft.flags : c.flags) }, 'Gespeichert.'); return; }
 		if (act === 'stamp-add') {
 			var sin = $('#cu-sbase'), sbv = S.stampBase; if (sin && sin.value.trim() !== '') { var sx = parseFloat(sin.value.replace(',', '.')); sbv = isFinite(sx) ? Math.round(sx * 100) : 0; }
@@ -215,19 +269,22 @@
 		if (act === 'acc-reset') { armed(b, 'Überall abmelden?', function () { mutate('account_reset', { account: +v }, 'Der Kunde ist überall abgemeldet.'); }); return; }
 		if (act === 'unlink') { armed(b, 'Wirklich aufheben?', function () { mutate('unlink', {}, 'Zusammenführung aufgehoben.'); }); return; }
 		if (act === 'erase') { var e = $('#cu-erase-in'); mutate('erase', { confirm: e ? e.value : '' }, 'Gelöscht.', function () { S.card = null; S.sel = null; }); return; }
+		if (act === 'unshare') { armed(b, 'Wirklich trennen?', function () { mutate('unshare', {}, 'Wieder getrennte Karten.'); }); return; }
+		if (act === 'share-pick') { mutate('share', { other: v }, 'Gemeinsame Karte.'); return; }
 		if (act === 'link-pick') { mutate('link', { other: v }, 'Zusammengeführt.'); }
 	});
 	$('#cu-card').addEventListener('input', function (ev) {
 		if (ev.target.id === 'cu-notify') { S.notify = ev.target.checked; return; }
 		if (ev.target.id === 'cu-amt') { S.amtTxt = ev.target.value; S.amount = 0; unpick('[data-amount]'); return; }
 		if (ev.target.id === 'cu-sbase') { S.sbTxt = ev.target.value; S.stampBase = 0; unpick('[data-sbase]'); return; }
-		if (ev.target.id === 'cu-link-q') {
+		if (ev.target.id === 'cu-link-q' || ev.target.id === 'cu-share-q') {
+			var share = ev.target.id === 'cu-share-q', box = share ? '#cu-share-res' : '#cu-link-res';
 			var q = ev.target.value.trim(); clearTimeout(qTimer);
 			qTimer = setTimeout(function () {
-				if (q.length < 2) { $('#cu-link-res').innerHTML = ''; return; }
+				if (q.length < 2) { $(box).innerHTML = ''; return; }
 				get('list', { q: q, view: 'all' }).then(function (r) {
 					if (!r.ok) { return; }
-					$('#cu-link-res').innerHTML = r.rows.filter(function (x) { return x.id !== S.sel; }).slice(0, 6).map(function (x) { return '<div class="cu-li"><span><b>' + esc(x.name) + '</b> · ' + esc(x.phone || x.email) + ' · ' + x.n + '×</span><button type="button" class="cu-mini" data-act="link-pick" data-v="' + x.id + '">Zusammenführen</button></div>'; }).join('') || '<p class="cu-hint">Niemand gefunden.</p>';
+					$(box).innerHTML = r.rows.filter(function (x) { return x.id !== S.sel; }).slice(0, 6).map(function (x) { return '<div class="cu-li"><span><b>' + esc(x.name) + '</b> · ' + esc(x.phone || x.email) + ' · ' + x.n + '×</span><button type="button" class="cu-mini" data-act="' + (share ? 'share-pick' : 'link-pick') + '" data-v="' + x.id + '">' + (share ? 'Dazunehmen' : 'Zusammenführen') + '</button></div>'; }).join('') || '<p class="cu-hint">Niemand gefunden.</p>';
 				}).catch(function () {});
 			}, 220);
 		}

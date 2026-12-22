@@ -117,3 +117,17 @@
 .cu .cu-danger input { width: 100%; }
 
 @media (max-width: 960px) { .cu .cu-grid { grid-template-columns: 1fr; height: auto !important; } .cu .cu-list { max-height: 60vh; } }
+
+/* name and addresses of the customer */
+.cu .cu-form .cu-pf { display: block; flex: 1; min-width: 0; margin-top: 8px; }
+.cu .cu-pf > span { display: block; margin-bottom: 4px; color: var(--text-muted); font-size: 14px; }
+.cu .cu-form .cu-pf input[type=text] { width: 100%; }
+.cu .cu-addr { min-width: 0; margin: 14px 0 0; padding: 8px 12px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.cu .cu-addr legend { padding: 0 6px; font-size: 15px; font-weight: 700; }
+.cu .cu-pf-row { display: flex; gap: 8px; }
+.cu .cu-form .cu-pf.is-zip { flex: 0 0 110px; }
+.cu .cu-addr .cu-acts { justify-content: space-between; align-items: center; }
+.cu .cu-addr .cu-check { margin-top: 0; }
+.cu-share{margin-top:12px}
+.cu-share p{margin:0 0 8px}
+.cu-share a{color:inherit;text-decoration:underline}
