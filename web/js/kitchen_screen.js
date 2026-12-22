@@ -18,9 +18,13 @@
 
 	// the print slip is a drawn symbol next to "Fertig" (same drawing as on the dispatch screen), not a text button of its own row
 	var ICON_PRINT = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a1.500 1.500 0 0 1-1.500-1.500v-5A1.500 1.500 0 0 1 5 9h14a1.500 1.500 0 0 1 1.500 1.500v5A1.500 1.500 0 0 1 19 17h-2M7 14h10v6H7z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-	// the loupe: one column shows its whole order by shrinking the dish list (never below MIN_ZOOM, then it scrolls again)
+	// a column that is too long shrinks by itself until the whole order is seen (never below MIN_ZOOM, then it scrolls). The loupe switches one order back to the big type and again (fit[id] === 0)
 	var ICON_ZOOM = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M15 15l5.500 5.500M8 10.500h5" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-	var MIN_ZOOM = 0.6, fit = {};
+	var MIN_ZOOM = 0.5, fit = {};
+	// picture and word together: delivery is a car, pickup a bag
+	var TYPE_SVG = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+	var ICON_CAR = TYPE_SVG + '<path d="M3 16v-4l2-5h11l3 5 2 1v3h-2M9 16h6"/><circle cx="7" cy="16.500" r="2"/><circle cx="17" cy="16.500" r="2"/><path d="M5 12h14"/></svg>';
+	var ICON_BAG = TYPE_SVG + '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>';
 	try { fit = JSON.parse(sessionStorage.getItem('ksFit') || '{}') || {}; } catch (e) {}
 	function saveFit() { try { sessionStorage.setItem('ksFit', JSON.stringify(fit)); } catch (e) {} }
 	function $(s) { return document.querySelector(s); }
@@ -105,13 +109,19 @@
 		return '<div class="ks-out' + s.cls + '" data-out="' + o.out_ts + '"' + (!pickup && o.drive_min ? ' title="Lieferzeit minus ' + o.drive_min + ' Min Fahrt"' : '') + '><div class="ks-t0">' + tag + guest + '</div>' +
 			'<div class="ks-t1"><span class="ks-tl">' + (pickup ? 'Abholung um' : 'Raus bis') + '</span><small>' + s.text + '</small></div><b>' + esc(o.out) + '</b></div>';
 	}
+	// all sauces of the order together, behind the last dish: they are needed when packing (PHP sends [] for none, else {name: count}). Part of the dish list, so it shrinks with it
+	function sauceBlock(sauces) {
+		var names = Object.keys(sauces || {}).filter(function (n) { return isNaN(n); });
+		if (!names.length) { return ''; }
+		return '<li class="ks-sauces"><b>Soßen: ' + names.reduce(function (s, n) { return s + sauces[n]; }, 0) + '</b><ul>' + names.map(function (n) { return '<li><span>' + sauces[n] + '×</span> ' + esc(n) + '</li>'; }).join('') + '</ul></li>';
+	}
 	function card(o) {
 		var late = isLate(o);
 		// "angenommen" vs. "wird gekocht" used to be invisible here - a cook couldn't tell whether dispatch had
 		// already started an order without opening disposition.php; lateness escalates through amber + text,
 		// never through the failure color alone, matching the fix already made on the dispatch board
 		// the buttons sit at the top of the column, directly under its head: the lower edge of a kitchen monitor is often hidden or hard to read
-		var actions = '<div class="ks-actions"><button type="button" class="k-go ks-done" data-done="' + o.id + '">Fertig</button><button type="button" class="k-icon ks-bon" data-bon="' + o.id + '" aria-label="Bon drucken" title="Bon drucken">' + ICON_PRINT + '</button><button type="button" class="k-icon ks-zoom" data-zoom="' + o.id + '" aria-pressed="' + (fit[o.id] ? 'true' : 'false') + '" aria-label="Ganze Bestellung zeigen" title="Ganze Bestellung zeigen">' + ICON_ZOOM + '</button></div>';
+		var actions = '<div class="ks-actions"><button type="button" class="k-go ks-done" data-done="' + o.id + '">Fertig</button><button type="button" class="k-icon ks-bon" data-bon="' + o.id + '" aria-label="Bon drucken" title="Bon drucken">' + ICON_PRINT + '</button><button type="button" class="k-icon ks-zoom" data-zoom="' + o.id + '" aria-pressed="false" aria-label="Gro\u00dfe Schrift zeigen" title="Gro\u00dfe Schrift zeigen">' + ICON_ZOOM + '</button></div>';
 		// a bon of a tour: the big time sits in the frame of the tour, here only the own time and the tour time; a bon already reported finished waits dimmed for the others
 		if (o.tour && o.tour_wait) { actions = '<div class="ks-actions"><button type="button" class="k-go ks-done" disabled>Fertig gemeldet</button><button type="button" class="k-icon ks-bon" data-bon="' + o.id + '" aria-label="Bon drucken" title="Bon drucken">' + ICON_PRINT + '</button></div>'; }
 		// tapped once: the report waits a few seconds, so a mistaken tap can be taken back (the guest gets his message only when it is sent). The button itself does nothing now, the way back is its own button.
@@ -123,14 +133,14 @@
 					: ' data-undo="' + o.id + '" style="--ks-skip:-' + ((Date.now() - wait.at) / 1000).toFixed(2) + 's"><small>Wird gemeldet …</small>Rückgängig</button></div>');
 		}
 		var tourInfo = o.tour ? '<p class="ks-was">' + (o.tour_wait ? 'wartet auf ' + esc(o.wait_for) : 'vorher raus ' + esc(o.was) + ' \u2192 Tour ' + esc(o.out)) + '</p>' : '';
-		return '<article class="ks-card' + (acked[o.id] ? '' : ' is-fresh') + (late ? ' is-late' : '') + (o.arrived ? ' is-here' : '') + (fit[o.id] ? ' is-fit' : '') + (o.tour_wait ? ' is-wait' : '') + '" data-id="' + o.id + '"><header class="ks-head"><span class="ks-no">#' + o.day_no + '</span><div class="ks-chips"><span class="k-type ' + esc(o.type) + '">' + (o.type === 'delivery' ? 'Lieferung' : 'Abholung') + '</span>' +
+		return '<article class="ks-card' + (acked[o.id] ? '' : ' is-fresh') + (late ? ' is-late' : '') + (o.arrived ? ' is-here' : '') + (o.tour_wait ? ' is-wait' : '') + '" data-id="' + o.id + '"><header class="ks-head"><span class="ks-no">#' + o.day_no + '</span><div class="ks-chips">' + (acked[o.id] ? '' : '<span class="k-badge ks-new">Neu</span>') + '<span class="k-type ' + esc(o.type) + '">' + (o.type === 'delivery' ? ICON_CAR + 'Lieferung' : ICON_BAG + 'Abholung') + '</span>' +
 			(o.source === 'lieferando' ? '<span class="k-badge lief">Lieferando</span>' : '') + (o.source === 'uber_eats' ? '<span class="k-badge uber">Uber Eats</span>' : '') + (o.source === 'chat' ? '<span class="k-badge chat">Chat</span>' : '') +
 			(o.arrived ? '<span class="k-badge here">Gast ist da</span>' : '') + (o.status === 'preparing' ? '<span class="k-badge">Wird gekocht</span>' : '') + (o.test ? '<span class="k-badge">Test</span>' : '') + '</div></header>' + actions +
 			((o.name || o.zip) ? '<p class="ks-who" title="' + esc(o.name) + '"><span class="ks-wname">' + esc(o.name) + '</span>' + (o.zip ? '<span class="ks-zip">' + esc(o.zip) + '</span>' : '') + '</p>' : '') + (o.tour ? tourInfo : timeBlock(o)) +
 			'<div class="ks-items"><ul class="ks-list">' + o.items.map(function (it, i) {
-				return '<li class="ks-item"><span class="ks-qty">' + it.qty + '×</span><span class="ks-pos">Pos ' + (i + 1) + '</span><span class="ks-title">' + esc(it.title) + '</span>' + (it.variation ? '<span class="ks-var">' + esc(it.variation) + '</span>' : '') +
+				return '<li class="ks-item"><span class="ks-qty' + (it.qty > 1 ? ' is-multi' : '') + '">' + it.qty + '×</span><span class="ks-pos">Pos ' + (i + 1) + '</span><span class="ks-title">' + esc(it.title) + '</span>' + (it.mark ? '<span class="ks-mark">' + esc(it.mark) + '</span>' : '') + (it.variation ? '<span class="ks-var">' + esc(it.variation) + '</span>' : '') +
 					it.options.map(function (op) { return '<span class="ks-opt">+ ' + esc(op) + '</span>'; }).join('') + (it.note ? '<span class="ks-note">' + esc(it.note) + '</span>' : '') + '</li>';
-			}).join('') + '</ul></div>' + (o.note ? '<p class="ks-onote">' + esc(o.note) + '</p>' : '') +
+			}).join('') + sauceBlock(o.sauces) + '</ul></div>' + (o.note ? '<p class="ks-onote">' + esc(o.note) + '</p>' : '') +
 			'</article>';
 	}
 	// diff-rendered by order id instead of a wholesale innerHTML replace on every change: a full rebuild used to
@@ -139,21 +149,26 @@
 	// including the frequent, routine case of simply acking one card. Same fix as disposition.js this session.
 	var cardNodes = {}, cardSig = {};
 	var pend = {}, HOLD = 4000; // order id -> { at, t, sent }: "Fertig" tapped, report not sent yet
-	// shrink the dish list in steps until it fits the room the column has; at MIN_ZOOM it stops and the list scrolls again
+	// big type as long as the order fits its column; a longer one shrinks in steps: first head and times (is-fit), then the dish list
 	function fitCard(c) {
 		var box = c.querySelector('.ks-items'), list = c.querySelector('.ks-list'), btn = c.querySelector('[data-zoom]'); if (!box || !list) { return; }
-		var on = c.classList.contains('is-fit'), z = 1, room = box.clientHeight;
-		list.style.zoom = ''; c.classList.remove('is-scroll');
-		if (on) {
-			while (list.getBoundingClientRect().height > room + 1 && z > MIN_ZOOM + 0.001) { z = Math.round((z - 0.04) * 100) / 100; list.style.zoom = z; }
-			if (list.getBoundingClientRect().height > room + 1) { c.classList.add('is-scroll'); }
+		var big = fit[c.getAttribute('data-id')] === 0, z = 1;
+		function over() { return list.getBoundingClientRect().height > box.clientHeight + 1; }
+		list.style.zoom = ''; c.classList.remove('is-scroll', 'is-fit');
+		var small = !big && over();
+		if (small) {
+			c.classList.add('is-fit');
+			while (over() && z > MIN_ZOOM + 0.001) { z = Math.round((z - 0.04) * 100) / 100; list.style.zoom = z; }
 		}
+		if (over()) { c.classList.add('is-scroll'); }
 		if (btn) {
-			var tip = !on ? 'Ganze Bestellung zeigen' : (c.classList.contains('is-scroll') ? 'Zu lang für eine Ansicht, scrollen. Nochmal tippen für normale Größe' : 'Normale Größe');
-			btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.setAttribute('aria-label', tip); btn.title = tip;
+			var tip = big ? 'Ganze Bestellung zeigen (verkleinert)' : 'Gro\u00dfe Schrift zeigen';
+			btn.setAttribute('aria-pressed', small ? 'true' : 'false'); btn.setAttribute('aria-label', tip); btn.title = tip;
 		}
 	}
-	window.addEventListener('resize', function () { Object.keys(cardNodes).forEach(function (id) { fitCard(cardNodes[id]); }); });
+	function fitAll() { Object.keys(cardNodes).forEach(function (id) { fitCard(cardNodes[id]); }); }
+	window.addEventListener('resize', fitAll);
+	if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitAll); } // the web font is wider than the fallback: measure again when it is there
 	// the frame of a tour: one element per letter that stays (so the cards inside keep their state), its head is drawn again every time
 	var boxes = {};
 	function tourBox(letter) {
@@ -212,7 +227,7 @@
 			}
 			Array.prototype.slice.call(board.children).forEach(function (c) { if (desired.indexOf(c) < 0) { c.remove(); } });
 			desired.forEach(function (node, k) { if (board.children[k] !== node) { board.insertBefore(node, board.children[k] || null); } });
-			shown.forEach(function (o) { if (fit[o.id] || cardNodes[o.id].classList.contains('is-fit')) { fitCard(cardNodes[o.id]); } });
+			shown.forEach(function (o) { fitCard(cardNodes[o.id]); });
 		}
 		Object.keys(cardNodes).forEach(function (id) {
 			if (!liveIds[id]) { if (cardNodes[id].parentNode) { cardNodes[id].remove(); } delete cardNodes[id]; delete cardSig[id]; }
@@ -236,7 +251,7 @@
 					'<span class="ksd-main"><b>' + esc(o.name || 'ohne Namen') + '</b><small>' + (o.type === 'delivery' ? 'Lieferung' : 'Abholung') + ' · fertig ' + esc(o.finished) + ' · ' + o.items.length + ' Pos</small></span></button>';
 				if (open) {
 					row += '<div class="ksd-body">' + o.items.map(function (it, i) {
-						return '<div class="ksd-item"><span class="ksd-pos">Pos ' + (i + 1) + '</span><span class="ksd-t"><b>' + it.qty + '×</b> ' + esc(it.title) + (it.variation ? '<span class="ksd-sub">' + esc(it.variation) + '</span>' : '') +
+						return '<div class="ksd-item"><span class="ksd-pos">Pos ' + (i + 1) + '</span><span class="ksd-t"><b>' + it.qty + '×</b> ' + esc(it.title) + (it.mark ? '<span class="ksd-sub"><b class="ks-mark">' + esc(it.mark) + '</b></span>' : '') + (it.variation ? '<span class="ksd-sub">' + esc(it.variation) + '</span>' : '') +
 							it.options.map(function (op) { return '<span class="ksd-sub">+ ' + esc(op) + '</span>'; }).join('') + (it.note ? '<span class="ksd-note">' + esc(it.note) + '</span>' : '') + '</span></div>';
 					}).join('') + (o.note ? '<p class="ksd-note">' + esc(o.note) + '</p>' : '') +
 						'<div class="ksd-acts">' + (o.status === 'ready' ? '<button type="button" class="k-btn ksd-back" data-dback="' + o.id + '">Zurück in die Küche</button>' : '') + '<button type="button" class="k-btn" data-dbon="' + o.id + '">Küchenbon</button>' + (o.type === 'delivery' ? '<button type="button" class="k-btn" data-dfull="' + o.id + '">Lieferzettel</button>' : '') + '</div></div>';
@@ -353,7 +368,7 @@
 		var id = +c.dataset.id;
 		if (!acked[id]) { acked[id] = true; saveAcked(); c.classList.remove('is-fresh'); sound.ack(); }
 		var zm = ev.target.closest('[data-zoom]');
-		if (zm) { if (fit[id]) { delete fit[id]; } else { fit[id] = 1; } saveFit(); c.classList.toggle('is-fit', !!fit[id]); fitCard(c); return; }
+		if (zm) { if (fit[id] === 0) { delete fit[id]; } else { fit[id] = 0; } saveFit(); fitCard(c); return; }
 		var bon = ev.target.closest('[data-bon]'); if (bon) { MonitorPrint.slip(id, false, TOKEN); return; }
 		var back = ev.target.closest('[data-undo]');
 		if (back) { if (pend[id] && !pend[id].sent && Date.now() - pend[id].at > 700) { clearTimeout(pend[id].t); delete pend[id]; render(); } return; }

@@ -2196,14 +2196,16 @@ function shop_kitchen_board() {
 	// a time moved by the dispatch: the kitchen sees what it was before (the first move holds the original)
 	$before = array();
 	if ($rows) { foreach (fb_rows("SELECT order_id, detail FROM ".fb_t('tp_shop_order_log')." WHERE event = 'due' AND order_id IN (".implode(',', array_keys($ownDrive)).") ORDER BY id") as $l) { if (!isset($before[(int)$l['order_id']])) { $before[(int)$l['order_id']] = substr($l['detail'], 0, 5); } } }
+	require_once __DIR__.'/kitchen_names.php';
 	foreach (shop_orders_with_items($rows) as $o) {
+		$o['items'] = kitchen_items($o['items']);
 		$dueTs = strtotime($o['due_date'].' '.$o['due']);
 		$min = shop_order_drive_min($ownDrive[(int)$o['id']]);
 		$out[] = array('id' => $o['id'], 'day_no' => $o['day_no'], 'number' => $o['number'], 'type' => $o['type'], 'status' => $o['status'], 'test' => $o['test'], 'source' => $o['source'],
 			'due' => $o['due'], 'scheduled' => $o['scheduled'], 'asap' => ($o['scheduled'] === ''), 'moved' => (isset($before[$o['id']]) && $before[$o['id']] !== $o['due']) ? $before[$o['id']] : '', 'due_ts' => $dueTs, 'drive_min' => $min, 'out_ts' => $dueTs - $min * 60, 'out' => date('H:i', $dueTs - $min * 60),
 			// of a delivery only the name and the postcode: enough to talk the tours through with the kitchen, no street, no phone
 			'name' => $o['name'], 'zip' => $o['type'] === 'delivery' ? $o['zip'] : '',
-			'accepted_ts' => $accepted[$o['id']], 'arrived' => $o['arrived'], 'note' => $o['note'], 'items' => $o['items'],
+			'accepted_ts' => $accepted[$o['id']], 'arrived' => $o['arrived'], 'note' => $o['note'], 'items' => $o['items'], 'sauces' => kitchen_sauces($o['items']),
 			'tour' => $o['tour'], 'tour_wait' => $o['tour_wait'], 'tour_out' => $o['tour_out'], 'tour_out_ts' => $o['tour_out_ts']);
 	}
 	// a tour: all its bons carry the common time (it drives the countdown and the order), their own time stays as 'was'; the number of bons of the tour is counted for the frame
@@ -2229,9 +2231,10 @@ function shop_kitchen_done($minutes = 120) {
 	$when = array();
 	foreach ($rows as $r) { $when[(int)$r['id']] = strtotime($r['ready_at'] ?: ($r['done_at'] ?: $r['updated_at'])); }
 	$out = array();
+	require_once __DIR__.'/kitchen_names.php';
 	foreach (shop_orders_with_items($rows) as $o) {
 		$out[] = array('id' => $o['id'], 'day_no' => $o['day_no'], 'number' => $o['number'], 'type' => $o['type'], 'status' => $o['status'], 'test' => $o['test'], 'source' => $o['source'],
-			'name' => $o['name'], 'zip' => $o['type'] === 'delivery' ? $o['zip'] : '', 'note' => $o['note'], 'items' => $o['items'],
+			'name' => $o['name'], 'zip' => $o['type'] === 'delivery' ? $o['zip'] : '', 'note' => $o['note'], 'items' => kitchen_items($o['items']),
 			'finished_ts' => $when[$o['id']], 'finished' => date('H:i', $when[$o['id']]));
 	}
 	return $out;

@@ -52,6 +52,15 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-22 == mySeat v6.102.0 == amadeushi - http://github.com/amadeushi/myseat
+- Küchenbon und Küchenmonitor besser lesbar: keine zerschnittenen Wörter mehr auf dem Bon,
+  kurze einheitliche Namen, ein Soßen-Block unter den Gerichten (auch die Soßen, die zum
+  Gericht gehören), Lachs mit Brokkoli oder Spinat markiert, größere Schrift, Zusätze
+  eingerückt und Gästenotiz weiß auf schwarz.
+- Küchenmonitor: lange Bestellungen verkleinern sich selbst, "Neu" steht an neuen Karten,
+  verspätete haben einen roten Rahmen, Menge ab 2 ist hervorgehoben, Lieferung und
+  Abholung tragen ein Symbol.
+
 2026-12-22 == mySeat v6.101.1 == amadeushi - http://github.com/amadeushi/myseat
 - Kunden: Macht ein versehentlicher Handstempel die Karte voll, nimmt "Letzten Stempel
   zurücknehmen" am Gutschein beides zurück: der Stempel und der unbenutzte Gutschein werden
