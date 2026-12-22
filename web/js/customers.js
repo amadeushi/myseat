@@ -136,7 +136,7 @@
 		if (!c.accounts.length) { st += '<p class="cu-hint">Ohne Kundenkonto sammelt dieser Kunde im Shop keine Stempel. Von Hand geht es trotzdem.</p>'; }
 		st += c.vouchers.length ? '<div class="cu-list2">' + c.vouchers.map(function (v) {
 			return '<div class="cu-li"><span><b>' + esc(money(v.value)) + '</b> · ' + esc(v.code) + (v.until ? ' · bis ' + dmy(v.until) : '') + '</span><span class="cu-li-s is-' + v.state + '">' + ({ live: 'gültig', used: 'eingelöst', blocked: 'gesperrt', expired: 'abgelaufen' }[v.state]) + '</span>' +
-				((v.state === 'live' || v.state === 'blocked') ? '<button type="button" class="cu-mini" data-act="coupon-toggle" data-v="' + v.id + '">' + (v.state === 'live' ? 'Sperren' : 'Freigeben') + '</button>' : '') + '</div>'; }).join('') + '</div>' : '';
+				((v.state === 'live' || v.state === 'blocked') ? '<button type="button" class="cu-mini" data-act="coupon-toggle" data-v="' + v.id + '">' + (v.state === 'live' ? 'Sperren' : 'Freigeben') + '</button>' : '') + (v.undo ? '<button type="button" class="cu-mini" data-act="coupon-undo" data-v="' + v.id + '">Letzten Stempel zurücknehmen</button>' : '') + '</div>'; }).join('') + '</div>' : '';
 		st += '<div class="cu-acts"><button type="button" class="cu-btn" data-act="panel" data-v="stamp">+ Stempel</button><button type="button" class="cu-btn" data-act="panel" data-v="coupon">Gutschein ausstellen</button></div>';
 		if (S.panel === 'stamp') {
 			var chips = [1000, 1500, 2000];
@@ -265,6 +265,7 @@
 			if (amt < 100) { say('Bitte einen Betrag wählen oder eintippen.', 'error'); return; }
 			var nb2 = $('#cu-notify'); mutate('coupon_issue', { value: amt, days: S.days, reason: S.reason, notify: !!(nb2 && nb2.checked) }, 'Gutschein ausgestellt:'); return;
 		}
+		if (act === 'coupon-undo') { armed(b, 'Gutschein wird gelöscht. Wirklich?', function () { mutate('coupon_undo', { coupon: +v }, 'Stempel zurückgenommen, Gutschein gelöscht.'); }); return; }
 		if (act === 'coupon-toggle') { mutate('coupon_toggle', { coupon: +v }, 'Gutschein geändert.'); return; }
 		if (act === 'acc-block') { var on = b.dataset.on === '1'; armed(b, on ? 'Wirklich sperren?' : 'Wirklich entsperren?', function () { mutate('account_block', { account: +v, on: on }, on ? 'Konto gesperrt.' : 'Konto entsperrt.'); }); return; }
 		if (act === 'acc-reset') { armed(b, 'Überall abmelden?', function () { mutate('account_reset', { account: +v }, 'Der Kunde ist überall abgemeldet.'); }); return; }

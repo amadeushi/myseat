@@ -54,6 +54,7 @@ if ($op === 'stamp_add') { cu_out(shop_cust_stamp_add($id, (int)(isset($body['ba
 if ($op === 'stamp_base') { cu_out(shop_cust_stamp_base($id, (int)(isset($body['stamp']) ? $body['stamp'] : 0), (int)(isset($body['base']) ? $body['base'] : 0), $by)); }
 if ($op === 'stamp_remove') { cu_out(shop_cust_stamp_remove($id, (int)(isset($body['stamp']) ? $body['stamp'] : 0), isset($body['reason']) ? $body['reason'] : '', $by)); }
 if ($op === 'coupon_issue') { cu_out(shop_cust_coupon_issue($id, (int)(isset($body['value']) ? $body['value'] : 0), (int)(isset($body['days']) ? $body['days'] : 0), isset($body['reason']) ? $body['reason'] : '', $by, !empty($body['notify']))); }
+if ($op === 'coupon_undo') { cu_out(shop_cust_coupon_undo($id, (int)(isset($body['coupon']) ? $body['coupon'] : 0), $by)); }
 if ($op === 'coupon_toggle') { cu_out(shop_cust_coupon_toggle($id, (int)(isset($body['coupon']) ? $body['coupon'] : 0), $by)); }
 if ($op === 'account_block') { cu_out(shop_cust_account_block($id, (int)(isset($body['account']) ? $body['account'] : 0), !empty($body['on']), $by)); }
 if ($op === 'account_reset') { cu_out(shop_cust_account_reset($id, (int)(isset($body['account']) ? $body['account'] : 0), $by)); }

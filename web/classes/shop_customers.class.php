@@ -322,7 +322,7 @@ function shop_cust_card($id) {
 	$vo = array();
 	foreach (fb_rows("SELECT id, code, note, value, valid_until, used, max_uses, active, created_at FROM ".fb_t('tp_shop_coupons')." WHERE source = 'stamp' AND ".shop_stamp_share_sql($c['keys'])." ORDER BY id DESC LIMIT 10") as $v) {
 		$live = !empty($v['active']) && (int)$v['used'] < (int)$v['max_uses'] && (!$v['valid_until'] || $v['valid_until'] > $now);
-		$vo[] = array('id' => (int)$v['id'], 'code' => $v['code'], 'note' => $v['note'], 'value' => (int)$v['value'], 'until' => $v['valid_until'] ? substr($v['valid_until'], 0, 10) : '', 'state' => $live ? 'live' : ((int)$v['used'] >= (int)$v['max_uses'] ? 'used' : (empty($v['active']) ? 'blocked' : 'expired')));
+		$vo[] = array('undo' => $v['note'] === 'Stempelkarte' && (int)$v['used'] === 0 && shop_cust_voucher_mistake($v['id']) !== null, 'id' => (int)$v['id'], 'code' => $v['code'], 'note' => $v['note'], 'value' => (int)$v['value'], 'until' => $v['valid_until'] ? substr($v['valid_until'], 0, 10) : '', 'state' => $live ? 'live' : ((int)$v['used'] >= (int)$v['max_uses'] ? 'used' : (empty($v['active']) ? 'blocked' : 'expired')));
 	}
 	$links = array();
 	foreach (fb_rows("SELECT a, b FROM ".fb_t('tp_shop_customer_links')." WHERE a IN (".shop_cust_in($c['keys']).") OR b IN (".shop_cust_in($c['keys']).")") as $l) { $links[] = array($l['a'], $l['b']); }
@@ -438,6 +438,27 @@ function shop_cust_coupon_issue($id, $value, $days, $reason, $by, $notify = fals
 	shop_cust_log($c['id'], 'coupon+', 'Gutschein '.$cp['code'].' über '.shop_money($value).', '.$days.' Tage ('.shop_cust_reason($reason).')'.($told ? '; Gast benachrichtigt' : '; Gast nicht benachrichtigt'), $by);
 	shop_cust_index(true);
 	return array('ok' => true, 'code' => $cp['code'], 'notified' => $told);
+}
+// A card that became full by mistake (a stamp given by hand): the voucher of the card is deleted, that stamp is taken back and the other stamps lie open on the card again.
+// Only while the voucher is unused, and only when the stamp that completed the card was given by hand (returns that stamp, else null)
+function shop_cust_voucher_mistake($couponId) {
+	$s = fb_row("SELECT id, order_id, base_cents FROM ".fb_t('tp_shop_stamps')." WHERE coupon_id = ? ORDER BY earned_at DESC, id DESC LIMIT 1", 'i', array((int)$couponId));
+	return $s && (int)$s['order_id'] < 0 ? $s : null;
+}
+function shop_cust_coupon_undo($id, $couponId, $by) {
+	$c = shop_cust_find($id); if (!$c) { return array('ok' => false, 'error' => 'Diesen Kunden gibt es nicht mehr.'); }
+	$v = fb_row("SELECT id, code, value, used FROM ".fb_t('tp_shop_coupons')." WHERE id = ? AND source = 'stamp' AND note = 'Stempelkarte' AND ".shop_stamp_share_sql($c['keys']), 'i', array((int)$couponId));
+	if (!$v) { return array('ok' => false, 'error' => 'Diesen Gutschein gibt es nicht.'); }
+	if ((int)$v['used'] > 0) { return array('ok' => false, 'error' => 'Der Gutschein ist schon eingelöst und lässt sich nicht mehr zurücknehmen.'); }
+	$s = shop_cust_voucher_mistake($v['id']);
+	if (!$s) { return array('ok' => false, 'error' => 'Die Karte wurde durch eine Bestellung voll, nicht durch einen Stempel von Hand. Du kannst den Gutschein nur sperren.'); }
+	$st = fb_exec("DELETE FROM ".fb_t('tp_shop_coupons')." WHERE id = ? AND used = 0", 'i', array((int)$v['id']));
+	if (!$st || mysqli_stmt_affected_rows($st) !== 1) { return array('ok' => false, 'error' => 'Der Gutschein wurde gerade eingelöst oder geändert. Bitte lade die Seite neu.'); }
+	fb_exec("DELETE FROM ".fb_t('tp_shop_stamps')." WHERE id = ?", 'i', array((int)$s['id']));
+	fb_exec("UPDATE ".fb_t('tp_shop_stamps')." SET coupon_id = NULL WHERE coupon_id = ?", 'i', array((int)$v['id']));
+	shop_cust_log($c['id'], 'stamp-', 'Stempel von Hand ('.shop_money((int)$s['base_cents']).') zurückgenommen, Gutschein '.$v['code'].' über '.shop_money((int)$v['value']).' gelöscht', $by);
+	shop_cust_index(true);
+	return array('ok' => true);
 }
 function shop_cust_coupon_toggle($id, $couponId, $by) {
 	$c = shop_cust_find($id); if (!$c) { return array('ok' => false, 'error' => 'Diesen Kunden gibt es nicht mehr.'); }
