@@ -146,8 +146,9 @@ if($check_web_outlet==1){
 	}
 	
 	// ** get superglobal variables
+		$booking_widget = true;   // guests can not book a past day
 		include('../web/includes/get_variables.inc.php');
-		
+
 	// CSRF - Secure forms with token
 		$barrier = md5(uniqid(rand(), true)); 
 		$_SESSION['barrier'] = $barrier;		

@@ -52,6 +52,13 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-22 == mySeat v6.99.1 == amadeushi - http://github.com/amadeushi/myseat
+- Reservierungswidget: ein gemerktes, inzwischen vergangenes Datum wird durch heute ersetzt.
+  Vorher stand im Feld heute, Uhrzeiten und Hinweise galten aber für den alten Tag.
+- Backend: ein vergangenes Datum, das von einem früheren Tag in der Sitzung übrig ist,
+  springt auf heute. Vergangene Tage lassen sich weiter ansehen. Der Arbeitstag
+  wechselt um 4 Uhr.
+
 2026-12-16 == mySeat v6.99.0 == amadeushi - http://github.com/amadeushi/myseat
 - Stempelkarte: telefonische Bestellungen (Kasse) werden beim Abschluss automatisch
   gestempelt, auch ohne Kundenkonto. Hat die Nummer ein Konto, landet der Stempel dort.

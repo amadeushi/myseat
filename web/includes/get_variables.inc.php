@@ -148,9 +148,13 @@ elseif (isset($_POST['selectedDate']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_P
 if (empty($_SESSION['selectedDate'])) {
 	$_SESSION['selectedDate'] = buildDate($settings['dbdate'],date('d'),date('m'),date('Y'));
 }
+// a day that has passed in the meantime does not stick in the session (see classes/selected_date.php)
+require_once __DIR__.'/../classes/selected_date.php';
+$_SESSION['selectedDate'] = selected_date_fresh($_SESSION['selectedDate'], !empty($_GET['selectedDate']) || !empty($_POST['selectedDate']), $_SESSION['selectedDate_seen'] ?? '', !empty($booking_widget), time());
+$_SESSION['selectedDate_seen'] = selected_date_workday(time());
 
 
-list($sj,$sm,$sd)                = explode("-",$_SESSION['selectedDate']);
+list($sj,$sm,$sd)               = explode("-",$_SESSION['selectedDate']);
 $_SESSION['selectedDate_user']   = buildDate($general['dateformat'] ?? '',$sd,$sm,$sj);
 $_SESSION['selectedDate_saison'] = $sm.$sd;
 $_SESSION['selectedDate_year']	 = $sj;
