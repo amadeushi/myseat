@@ -52,6 +52,11 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-22 == mySeat v6.102.1 == amadeushi - http://github.com/amadeushi/myseat
+- Uber-Eats-Bons: Die Anweisung an das Lesemodell nennt jetzt alle Adresszusätze (Etage,
+  Apartment, Gebäudename, Code). Ohne den Satz ließen die neuen Modelle sie weg. n8n liest
+  seit heute mit gpt-6.1-terra, weil OpenAI gpt-4.1 am 14.01.2027 abschaltet.
+
 2026-12-22 == mySeat v6.102.0 == amadeushi - http://github.com/amadeushi/myseat
 - Küchenbon und Küchenmonitor besser lesbar: keine zerschnittenen Wörter mehr auf dem Bon,
   kurze einheitliche Namen, ein Soßen-Block unter den Gerichten (auch die Soßen, die zum
