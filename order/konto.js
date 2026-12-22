@@ -228,27 +228,47 @@
 			var m2 = $('#acc-nl-msg', dlg); if (m2) { m2.className = 'acc-addr-msg ok'; m2.textContent = r.message; }
 		}).catch(function () { btn.disabled = false; msg.className = 'acc-addr-msg bad'; msg.textContent = NETERR; });
 	});
+	// "Meine Daten": name and number, below them the address book (addrEdit: null, 0 = new address, else the id that is being changed)
+	var addrEdit = null;
+	function addrText(a) { return a.street + ', ' + (a.zip + ' ' + a.city).trim(); }
+	function addrForm(a, n) {
+		var f = function (label, name, max, val, extra) { return '<label class="co-f"><span>' + label + '</span><input type="text" name="' + name + '" maxlength="' + max + '" value="' + esc(val) + '" ' + (extra || '') + '/></label>'; };
+		return '<form class="acc-addr" data-book-form data-id="' + a.id + '" novalidate>' +
+			f('Straße und Hausnummer', 'street', 120, a.street, 'autocomplete="street-address"') +
+			'<div class="acc-addr-row">' + f('PLZ', 'zip', 10, a.zip, 'inputmode="numeric" autocomplete="postal-code"') + f('Ort', 'city', 80, a.city, 'autocomplete="address-level2"') + '</div>' +
+			f('Hinweis für den Fahrer (optional)', 'note', 200, a.note, 'placeholder="z. B. 2. Etage, Klingel Müller"') +
+			f('Bezeichnung (optional)', 'label', 40, a.label, 'placeholder="z. B. Zuhause, Büro"') +
+			(n && !a.is_default ? '<label class="co-check"><input type="checkbox" name="is_default"/> <span>Als Standardadresse verwenden</span></label>' : '') +
+			'<div class="gb-actions">' + (n ? '<button type="button" class="gb-btn ghost" data-book-cancel>Abbrechen</button>' : '') + '<button type="submit" class="gb-btn solid">Adresse speichern</button></div></form>';
+	}
 	function panelAddr() {
-		var a = me.address || { street: '', zip: '', city: 'Hildesheim', note: '' }, c = me.contact || {};
-		return '<form class="acc-addr" data-addr-form novalidate><p class="acc-fine">Name, Telefonnummer und Lieferadresse sind beim Anmelden gleich im Shop und in der Kasse eingetragen, die Adresse mit Liefergebühr und Mindestbestellwert.</p>' +
+		var c = me.contact || {}, list = me.addresses || [], blank = { id: 0, label: '', street: '', zip: '', city: 'Hildesheim', note: '', is_default: false };
+		var h = '<form class="acc-addr" data-addr-form novalidate><p class="acc-fine">Name, Telefonnummer und Standardadresse sind beim Anmelden gleich im Shop und in der Kasse eingetragen.</p>' +
 			'<label class="co-f"><span>Name</span><input type="text" name="name" maxlength="80" autocomplete="name" value="' + esc(c.name || '') + '"/></label>' +
 			'<label class="co-f"><span>Telefon</span><input type="tel" name="phone" inputmode="tel" maxlength="30" autocomplete="tel" value="' + esc(c.phone || '') + '"/></label>' +
-			'<label class="co-f"><span>Straße und Hausnummer</span><input type="text" name="street" maxlength="120" autocomplete="street-address" value="' + esc(a.street) + '"/></label>' +
-			'<div class="acc-addr-row"><label class="co-f"><span>PLZ</span><input type="text" name="zip" inputmode="numeric" maxlength="10" autocomplete="postal-code" value="' + esc(a.zip) + '"/></label>' +
-			'<label class="co-f"><span>Ort</span><input type="text" name="city" maxlength="80" autocomplete="address-level2" value="' + esc(a.city) + '"/></label></div>' +
-			'<label class="co-f"><span>Hinweis für den Fahrer (optional)</span><input type="text" name="note" maxlength="200" placeholder="z. B. 2. Etage, Klingel Müller" value="' + esc(a.note) + '"/></label>' +
-			'<p class="acc-addr-msg" id="acc-addr-msg" role="status"></p>' +
-			'<div class="gb-actions">' + (me.address ? '<button type="button" class="gb-btn ghost" data-addr-del>Adresse entfernen</button>' : '') + '<button type="submit" class="gb-btn solid">Speichern</button></div></form>';
+			'<div class="gb-actions"><button type="submit" class="gb-btn ghost">Name und Telefon speichern</button></div></form>' +
+			'<div class="acc-book"><h4>Deine Lieferadressen</h4><p class="acc-addr-msg" id="acc-addr-msg" role="status"></p>';
+		h += list.map(function (a) {
+			if (addrEdit === a.id) { return addrForm(a, list.length); }
+			return '<div class="acc-book-row"><p>' + (a.label ? '<b>' + esc(a.label) + '</b> ' : '') + (a.is_default && list.length > 1 ? '<span class="acc-book-def">Standard</span>' : '') + (a.label || (a.is_default && list.length > 1) ? '<br/>' : '') + esc(addrText(a)) + (a.note ? '<br/><span class="acc-fine">' + esc(a.note) + '</span>' : '') + '</p>' +
+				'<div class="acc-book-acts"><button type="button" class="acc-book-btn" data-book-edit="' + a.id + '">Ändern</button>' +
+				(a.is_default ? '' : '<button type="button" class="acc-book-btn" data-book-default="' + a.id + '">Als Standard</button>') +
+				'<button type="button" class="acc-book-btn" data-book-del="' + a.id + '">Entfernen</button></div></div>';
+		}).join('');
+		if (!list.length) { h += addrForm(blank, 0); }
+		else if (addrEdit === 0) { h += addrForm(blank, list.length); }
+		else if (list.length < me.address_max) { h += '<button type="button" class="gb-btn ghost" data-book-edit="0">Adresse hinzufügen</button>'; }
+		return h + '</div>';
 	}
 	function addrMsg(cls, t) { var m = $('#acc-addr-msg', dlg); if (m) { m.className = 'acc-addr-msg' + (cls ? ' ' + cls : ''); m.textContent = t; } }
-	function saveAddr(data) {
-		var btn = $('[data-addr-form] .solid', dlg); if (btn) { btn.disabled = true; } addrMsg('', 'Adresse wird geprüft ...');
-		api('addr_save', data).then(function (r) {
-			if (btn) { btn.disabled = false; }
-			if (!r.ok) { addrMsg('bad', r.error || NETERR); return; }
-			var zone = r.zone, removed = r.removed; setMe(r); applied = ''; applyAddress(true); viewAccount(true);
-			addrMsg(zone ? 'ok' : '', zone ? '✓ Gespeichert. Wir liefern zu dir · ' + fmt(zone.fee) + ' Liefergebühr, ab ' + fmt(zone.min) + ' Mindestbestellwert' : (removed ? 'Gespeichert. Es ist keine Lieferadresse hinterlegt.' : 'Gespeichert.'));
-		}).catch(function () { if (btn) { btn.disabled = false; } addrMsg('bad', NETERR); });
+	function bookCall(op, data, done) {
+		var btns = $$('.acc-book button, [data-addr-form] button', dlg); btns.forEach(function (b) { b.disabled = true; });
+		var fail = function (t) { btns.forEach(function (b) { b.disabled = false; }); addrMsg('bad', t); SH.toast(t); };
+		api(op, data).then(function (r) {
+			if (!r.ok) { fail(r.error || NETERR); return; }
+			addrEdit = null; setMe(r); applied = ''; applyAddress(true); viewAccount(true);
+			var z = r.zone; addrMsg('ok', z ? '✓ Gespeichert. Wir liefern zu dir · ' + fmt(z.fee) + ' Liefergebühr, ab ' + fmt(z.min) + ' Mindestbestellwert' : done);
+		}).catch(function () { fail(NETERR); });
 	}
 	// signed in with an address: it goes into the "liefert ihr zu mir" check of the menu page, which then shows fee and minimum
 	var applied = '';
@@ -297,7 +317,14 @@
 		if (t.closest('[data-acc-cancel]')) { dlg.close(); return; }
 		var tb = t.closest('[data-tab]'); if (tb && signedIn()) { tab = tb.dataset.tab; viewAccount(true); var again = $('#acc-tab-' + tab, dlg); if (again) { again.focus(); } return; }
 		if (t.closest('[data-acc-link]')) { viewLogin('link'); return; }
-		var ad = t.closest('[data-addr-del]'); if (ad) { var af = ad.closest('form'); saveAddr({ street: '', zip: '', city: '', note: '', name: af.name.value, phone: af.phone.value }); return; }
+		var be = t.closest('[data-book-edit]'); if (be) { addrEdit = +be.dataset.bookEdit; viewAccount(true); var first = $('[data-book-form] input', dlg); if (first) { first.focus(); } return; }
+		if (t.closest('[data-book-cancel]')) { addrEdit = null; viewAccount(true); return; }
+		var bd = t.closest('[data-book-default]'); if (bd) { bookCall('book_default', { id: +bd.dataset.bookDefault }, 'Standardadresse geändert.'); return; }
+		var bx = t.closest('[data-book-del]');
+		if (bx) {
+			if (!bx.dataset.armed) { bx.dataset.armed = '1'; bx.textContent = 'Wirklich entfernen?'; setTimeout(function () { if (bx.isConnected) { bx.dataset.armed = ''; bx.textContent = 'Entfernen'; } }, 4000); return; }
+			bookCall('book_del', { id: +bx.dataset.bookDel }, 'Adresse entfernt.'); return;
+		}
 		var ro = t.closest('[data-reorder]');
 		if (ro) {
 			ro.disabled = true;
@@ -335,8 +362,10 @@
 		}
 	});
 	dlg.addEventListener('submit', function (ev) {
+		var b = ev.target.closest && ev.target.closest('[data-book-form]');
+		if (b) { var el = b.elements; ev.preventDefault(); bookCall('book_save', { id: +b.dataset.id, street: el.street.value, zip: el.zip.value, city: el.city.value, note: el.note.value, label: el.label.value, is_default: el.is_default && el.is_default.checked ? 1 : 0 }, 'Gespeichert.'); return; }
 		var f = ev.target.closest && ev.target.closest('[data-addr-form]'); if (!f) { return; }
-		ev.preventDefault(); saveAddr({ street: f.street.value, zip: f.zip.value, city: f.city.value, note: f.note.value, name: f.name.value, phone: f.phone.value });
+		ev.preventDefault(); bookCall('contact_save', { name: f.elements.name.value, phone: f.elements.phone.value }, 'Gespeichert.');
 	});
 	// arrow keys move between the tabs
 	dlg.addEventListener('keydown', function (ev) {

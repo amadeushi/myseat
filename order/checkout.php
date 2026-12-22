@@ -60,12 +60,14 @@ $imprint = (!empty($settings['imprintUrl']) && preg_match('#^https?://#i', $sett
 
 			<fieldset class="co-sec" id="sec-address">
 				<legend>Lieferadresse</legend>
+				<div class="co-saved" id="co-saved" role="group" aria-label="Gespeicherte Adressen" hidden></div>
 				<div class="co-grid">
 					<label class="co-f wide"><span>Straße und Hausnummer</span><input type="text" name="street" autocomplete="street-address" maxlength="120" required/></label>
 					<label class="co-f"><span>PLZ</span><input type="text" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" required/></label>
 					<label class="co-f"><span>Ort</span><input type="text" name="city" autocomplete="address-level2" maxlength="80" value="Hildesheim" required/></label>
 					<label class="co-f wide"><span>Hinweis zur Adresse (optional)</span><input type="text" name="address_note" maxlength="200" placeholder="Etage, Klingel, Hinterhaus"/></label>
 				</div>
+				<label class="co-check" id="co-save-wrap" hidden><input type="checkbox" name="save_address"/> <span>Diese Adresse in meinem Konto speichern</span></label>
 				<p class="co-zone" id="co-zone" role="status" aria-live="polite"></p>
 				<div class="co-candidates" id="co-candidates" hidden role="status" aria-live="polite"></div>
 				<button type="button" class="shop-zone-w3w-toggle" id="co-w3w-toggle" hidden>Liegt es an keiner Straße? what3words-Code eingeben</button>

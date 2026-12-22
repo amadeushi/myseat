@@ -112,3 +112,10 @@ html.acc-lock { overflow: hidden; }
 .acc-addr-msg { margin: 0; min-height: 1.4em; font-size: 14px; color: var(--text-muted); }
 .acc-addr-msg.ok { color: var(--gold-strong); }
 .acc-addr-msg.bad { color: var(--danger); }
+.acc-book { display: grid; gap: 12px; margin-top: 24px; }
+.acc-book h4 { margin: 0; font-size: 16px; }
+.acc-book-row { border: 1px solid var(--border, rgba(127,127,127,.3)); border-radius: 10px; padding: 12px; overflow-wrap: anywhere; }
+.acc-book-row p { margin: 0; line-height: 1.5; }
+.acc-book-def { font-size: 12px; color: var(--gold-strong); }
+.acc-book-acts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
+.acc-book-btn { background: none; border: 0; padding: 0; min-height: 44px; font: inherit; font-size: 14px; color: var(--gold-strong); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

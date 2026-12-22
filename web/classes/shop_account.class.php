@@ -241,6 +241,8 @@ function shop_acc_logout($all = false) {
 function shop_acc_delete($acc) {
 	$id = (int)$acc['id'];
 	shop_stamp_share_remove(shop_acc_keys($acc));
+	$mine = shop_acc_book_sql($acc);
+	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_addresses')." WHERE ".$mine);
 	fb_exec("DELETE FROM ".fb_t('tp_shop_favorites')." WHERE account_id = ?", 'i', array($id));
 	fb_exec("DELETE FROM ".fb_t('tp_shop_sessions')." WHERE account_id = ?", 'i', array($id));
 	fb_exec("DELETE FROM ".fb_t('tp_shop_accounts')." WHERE id = ?", 'i', array($id));
@@ -383,14 +385,27 @@ function shop_acc_address($acc) {
 // carries the zone (fee, minimum) so the guest sees at once what delivery to this address costs.
 function shop_acc_address_save($acc, $street, $zip, $city, $note, $name = '', $phone = '') {
 	// name and contact number first: they are kept whatever happens to the address (the contact number is not a way to sign in)
-	$name = trim(mb_substr((string)$name, 0, 80)); $phone = trim(mb_substr((string)$phone, 0, 30));
-	if ($phone !== '' && (!preg_match('/^[+0-9 ()\/.\-]{6,30}$/', $phone) || strlen(preg_replace('/\D/', '', $phone)) < 6)) { return array('ok' => false, 'error' => 'Die Telefonnummer sieht nicht richtig aus.'); }
-	fb_exec("UPDATE ".fb_t('tp_shop_accounts')." SET name = ?, contact_phone = ? WHERE id = ?", 'ssi', array($name, $phone, (int)$acc['id']));
+	$r = shop_acc_contact_save($acc, $name, $phone);
+	if (!$r['ok']) { return $r; }
 	$street = trim(mb_substr((string)$street, 0, 120)); $zip = trim(mb_substr((string)$zip, 0, 10)); $city = trim(mb_substr((string)$city, 0, 80)); $note = trim(mb_substr((string)$note, 0, 200));
 	if ($street === '') {
 		fb_exec("UPDATE ".fb_t('tp_shop_accounts')." SET addr_street = '', addr_zip = '', addr_city = '', addr_note = '' WHERE id = ?", 'i', array((int)$acc['id']));
 		return array('ok' => true, 'removed' => true);
 	}
+	$chk = shop_acc_address_check($street, $zip, $city);
+	if (!$chk['ok']) { return $chk; }
+	$zip = $chk['zip'];
+	fb_exec("UPDATE ".fb_t('tp_shop_accounts')." SET addr_street = ?, addr_zip = ?, addr_city = ?, addr_note = ? WHERE id = ?", 'ssssi', array($street, $zip, $city, $note, (int)$acc['id']));
+	return array('ok' => true, 'zone' => $chk['zone']);
+}
+function shop_acc_contact_save($acc, $name, $phone) {
+	$name = trim(mb_substr((string)$name, 0, 80)); $phone = trim(mb_substr((string)$phone, 0, 30));
+	if ($phone !== '' && (!preg_match('/^[+0-9 ()\/.\-]{6,30}$/', $phone) || strlen(preg_replace('/\D/', '', $phone)) < 6)) { return array('ok' => false, 'error' => 'Die Telefonnummer sieht nicht richtig aus.'); }
+	fb_exec("UPDATE ".fb_t('tp_shop_accounts')." SET name = ?, contact_phone = ? WHERE id = ?", 'ssi', array($name, $phone, (int)$acc['id']));
+	return array('ok' => true);
+}
+// an address is only kept when we deliver there; the answer carries the PLZ and the zone (fee, minimum)
+function shop_acc_address_check($street, $zip, $city) {
 	if ($city === '' || !preg_match('/\d/', $street)) { return array('ok' => false, 'error' => 'Bitte gib Straße mit Hausnummer und den Ort an.'); }
 	$r = shop_find_zone($street, $zip, $city);
 	if (!$r['ok']) {
@@ -398,9 +413,113 @@ function shop_acc_address_save($acc, $street, $zip, $city, $note, $name = '', $p
 		return array('ok' => false, 'error' => $err);
 	}
 	if ($zip === '' && !empty($r['postcode'])) { $zip = (string)$r['postcode']; }
-	fb_exec("UPDATE ".fb_t('tp_shop_accounts')." SET addr_street = ?, addr_zip = ?, addr_city = ?, addr_note = ? WHERE id = ?", 'ssssi', array($street, $zip, $city, $note, (int)$acc['id']));
 	$min = $r['zone']['min_order_cents'] > 0 ? $r['zone']['min_order_cents'] : shop_cents(shop_setting('min_order_delivery'));
-	return array('ok' => true, 'zone' => array('fee' => (int)$r['zone']['fee_cents'], 'min' => (int)$min));
+	return array('ok' => true, 'zip' => $zip, 'zone' => array('fee' => (int)$r['zone']['fee_cents'], 'min' => (int)$min));
+}
+
+/*
+ * ---- the address book of an account: the same table the staff edits under "Kunden" (tp_shop_customer_addresses). An account only reads and writes the rows that lie
+ * on its own confirmed keys (phone / mail it signed in with), never those of the wider customer group of the backend, which also forms from unconfirmed orders.
+ * The default row is mirrored into the addr_* columns of the account, which the checkout prefill and the chat order use.
+ */
+// the WHERE part for the rows of this account
+function shop_acc_book_sql($acc) {
+	require_once __DIR__.'/shop_customers.class.php';
+	shop_cust_profile_schema();
+	$k = array_values(array_filter(shop_acc_keys($acc), 'strlen'));
+	return $k ? "ckey IN (".shop_cust_in($k).")" : '1 = 0';
+}
+function shop_acc_book_rows($acc) {
+	$where = shop_acc_book_sql($acc); // also creates the table
+	return fb_rows("SELECT id, label, street, zip, city, note, is_default FROM ".fb_t('tp_shop_customer_addresses')." WHERE ".$where." ORDER BY is_default DESC, id");
+}
+function shop_acc_book_find($rows, $street, $zip) {
+	$k = function ($x) { return str_replace('strasse', 'str', shop_addr_key($x)); }; // "Neue Str. 5" is "Neue Straße 5"
+	foreach ($rows as $r) { if ($k($r['street']) === $k($street) && ($zip === '' || $r['zip'] === '' || $r['zip'] === $zip)) { return $r; } }
+	return null;
+}
+// the address typed into the account before there was a book becomes its first entry; returns true when a row was added
+function shop_acc_book_import($acc) {
+	$a = fb_row("SELECT addr_street, addr_zip, addr_city, addr_note FROM ".fb_t('tp_shop_accounts')." WHERE id = ?", 'i', array((int)$acc['id']));
+	if (!$a || (string)$a['addr_street'] === '') { return false; }
+	$rows = shop_acc_book_rows($acc);
+	if (count($rows) >= SHOP_CUST_ADDR_MAX || shop_acc_book_find($rows, $a['addr_street'], (string)$a['addr_zip'])) { return false; }
+	return shop_acc_book_insert($acc, array('label' => '', 'street' => $a['addr_street'], 'zip' => (string)$a['addr_zip'], 'city' => (string)$a['addr_city'], 'note' => (string)$a['addr_note']), !$rows || !(int)$rows[0]['is_default']);
+}
+function shop_acc_book_insert($acc, $r, $default) {
+	$k = shop_acc_keys($acc); $key = $k[0] !== '' ? $k[0] : $k[1];
+	if ($key === '') { return false; }
+	$st = fb_exec("INSERT INTO ".fb_t('tp_shop_customer_addresses')." (ckey, label, street, zip, city, note, is_default, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)", 'sssssss',
+		array($key, $r['label'], $r['street'], $r['zip'], $r['city'], $r['note'], date('Y-m-d H:i:s')));
+	if (!$st) { return false; }
+	if ($default) { shop_acc_book_mark($acc, (int)mysqli_insert_id(fb_db())); }
+	return true;
+}
+function shop_acc_book_mark($acc, $id) {
+	fb_exec("UPDATE ".fb_t('tp_shop_customer_addresses')." SET is_default = IF(id = ?, 1, 0) WHERE ".shop_acc_book_sql($acc), 'i', array((int)$id));
+}
+// the default of the book into the account columns (empty book = no address); there is always exactly one default while the book has rows
+function shop_acc_book_sync($acc) {
+	$rows = shop_acc_book_rows($acc);
+	$d = $rows ? $rows[0] : array('id' => 0, 'street' => '', 'zip' => '', 'city' => '', 'note' => '', 'is_default' => 1);
+	if ($rows && !(int)$d['is_default']) { shop_acc_book_mark($acc, (int)$d['id']); }
+	fb_exec("UPDATE ".fb_t('tp_shop_accounts')." SET addr_street = ?, addr_zip = ?, addr_city = ?, addr_note = ? WHERE id = ?", 'ssssi',
+		array(mb_substr($d['street'], 0, 120), $d['zip'], $d['city'], $d['note'], (int)$acc['id']));
+}
+// what the account page and the checkout show
+function shop_acc_book($acc) {
+	shop_acc_book_import($acc);
+	return array_map(function ($r) {
+		return array('id' => (int)$r['id'], 'label' => $r['label'], 'street' => $r['street'], 'zip' => $r['zip'], 'city' => $r['city'], 'note' => $r['note'], 'is_default' => (bool)(int)$r['is_default']);
+	}, shop_acc_book_rows($acc));
+}
+function shop_acc_book_clean($in) {
+	$r = array();
+	foreach (array('label' => 40, 'street' => 120, 'zip' => 10, 'city' => 80, 'note' => 200) as $f => $max) { $r[$f] = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)(isset($in[$f]) ? $in[$f] : ''))), 0, $max); }
+	return $r;
+}
+// add (id 0) or change an address of the account
+function shop_acc_book_save($acc, $id, $in, $default) {
+	shop_acc_book_import($acc);
+	$r = shop_acc_book_clean($in); $id = (int)$id;
+	if ($r['street'] === '') { return array('ok' => false, 'error' => 'Bitte gib Straße mit Hausnummer und den Ort an.'); }
+	$rows = shop_acc_book_rows($acc);
+	if ($id > 0 && !in_array($id, array_map(function ($x) { return (int)$x['id']; }, $rows), true)) { return array('ok' => false, 'error' => 'Diese Adresse gibt es nicht mehr. Bitte lade die Seite neu.'); }
+	if ($id <= 0 && count($rows) >= SHOP_CUST_ADDR_MAX) { return array('ok' => false, 'error' => 'Du kannst höchstens '.SHOP_CUST_ADDR_MAX.' Adressen speichern. Entferne zuerst eine.'); }
+	$chk = shop_acc_address_check($r['street'], $r['zip'], $r['city']);
+	if (!$chk['ok']) { return $chk; }
+	$r['zip'] = $chk['zip'];
+	if ($id > 0) {
+		fb_exec("UPDATE ".fb_t('tp_shop_customer_addresses')." SET label = ?, street = ?, zip = ?, city = ?, note = ?, updated_at = ? WHERE id = ? AND ".shop_acc_book_sql($acc), 'ssssssi',
+			array($r['label'], $r['street'], $r['zip'], $r['city'], $r['note'], date('Y-m-d H:i:s'), $id));
+		if ($default) { shop_acc_book_mark($acc, $id); }
+	} elseif (!shop_acc_book_insert($acc, $r, $default || !$rows)) {
+		return array('ok' => false, 'error' => 'Die Adresse konnte nicht gespeichert werden.');
+	}
+	shop_acc_book_sync($acc);
+	return array('ok' => true, 'zone' => $chk['zone']);
+}
+function shop_acc_book_remove($acc, $id) {
+	shop_acc_book_import($acc);
+	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_addresses')." WHERE id = ? AND ".shop_acc_book_sql($acc), 'i', array((int)$id));
+	shop_acc_book_sync($acc);
+	return array('ok' => true);
+}
+function shop_acc_book_default($acc, $id) {
+	shop_acc_book_import($acc);
+	foreach (shop_acc_book_rows($acc) as $r) { if ((int)$r['id'] === (int)$id) { shop_acc_book_mark($acc, (int)$id); shop_acc_book_sync($acc); return array('ok' => true); } }
+	return array('ok' => false, 'error' => 'Diese Adresse gibt es nicht mehr. Bitte lade die Seite neu.');
+}
+// "save this address" ticked at the checkout: the order has been accepted, so the address is known to be deliverable
+function shop_acc_book_from_order($acc, $order) {
+	if ($order['type'] !== 'delivery' || strpos((string)$order['street'], 'what3words:') === 0 || (string)$order['street'] === '') { return false; }
+	shop_acc_book_import($acc);
+	$rows = shop_acc_book_rows($acc);
+	if (count($rows) >= SHOP_CUST_ADDR_MAX || shop_acc_book_find($rows, $order['street'], (string)$order['zip'])) { return false; }
+	$r = shop_acc_book_clean(array('street' => $order['street'], 'zip' => $order['zip'], 'city' => $order['city'], 'note' => $order['address_note']));
+	if (!shop_acc_book_insert($acc, $r, !$rows)) { return false; }
+	shop_acc_book_sync($acc);
+	return true;
 }
 
 // the stamps the guest can see in the account: the open ones, and the ones that made the voucher that is still to be used (so the voucher can be followed back)
@@ -427,8 +546,10 @@ function shop_acc_overview($acc, $type = 'delivery') {
 	$stamp['shared'] = (bool)shop_stamp_share_persons($keys);
 	$stamp['items'] = shop_stamp_items($keys, $stamp['voucher']);
 	$orders = shop_acc_orders($acc);
+	$book = shop_acc_book($acc);
+	$acc = array_merge($acc, (array)fb_row("SELECT addr_street, addr_zip, addr_city, addr_note FROM ".fb_t('tp_shop_accounts')." WHERE id = ?", 'i', array((int)$acc['id'])));
 	return array('ok' => true, 'account' => array('mask_phone' => $acc['mask_phone'], 'mask_mail' => $acc['mask_mail'], 'has_phone' => $keys[0] !== '', 'has_mail' => $keys[1] !== ''),
-		'address' => shop_acc_address($acc),
+		'address' => shop_acc_address($acc), 'addresses' => $book, 'address_max' => SHOP_CUST_ADDR_MAX,
 		'contact' => array('name' => isset($acc['name']) ? (string)$acc['name'] : '', 'phone' => isset($acc['contact_phone']) ? (string)$acc['contact_phone'] : '', 'mail' => isset($acc['contact_mail']) ? (string)$acc['contact_mail'] : ''),
 		'stamp' => $stamp, 'orders' => $orders, 'favs' => shop_acc_favs($acc), 'profile' => $orders ? shop_acc_profile($acc) : null,
 		'newsletter' => shop_nl_state(isset($acc['contact_mail']) ? (string)$acc['contact_mail'] : ''));

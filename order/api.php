@@ -284,7 +284,7 @@ if ($op === 'nl_ask') {
 	api_out(array('ok' => true, 'state' => $r['state'], 'mail' => preg_replace('/^(.{2}).*(@.*)$/u', '$1***$2', shop_nl_email($o['email']))));
 }
 
-if (in_array($op, array('me', 'login_request', 'login_verify', 'link_request', 'addr_save', 'logout', 'logout_all', 'acc_delete', 'reorder', 'fav_add', 'fav_remove', 'nl_set'), true)) {
+if (in_array($op, array('me', 'login_request', 'login_verify', 'link_request', 'addr_save', 'contact_save', 'book_save', 'book_del', 'book_default', 'logout', 'logout_all', 'acc_delete', 'reorder', 'fav_add', 'fav_remove', 'nl_set'), true)) {
 	if (!shop_acc_enabled()) { api_out(array('ok' => false, 'error' => 'Das Kundenkonto ist gerade nicht verfügbar.', 'off' => true)); }
 	$acc = shop_acc_current();
 	$str = function ($k, $max) use ($body) { return mb_substr((string)(isset($body[$k]) ? $body[$k] : ''), 0, $max); };
@@ -310,6 +310,24 @@ if (in_array($op, array('me', 'login_request', 'login_verify', 'link_request', '
 		if (!$r['ok']) { api_out($r); }
 		shop_acc_current(true);
 		api_out(array_merge(shop_acc_overview(shop_acc_current()), array('signed_in' => true, 'removed' => !empty($r['removed']), 'zone' => isset($r['zone']) ? $r['zone'] : null)));
+	}
+	if (in_array($op, array('contact_save', 'book_save', 'book_del', 'book_default'), true)) {
+		$zone = null;
+		if ($op === 'contact_save') { $r = shop_acc_contact_save($acc, $str('name', 80), $str('phone', 30)); }
+		elseif ($op === 'book_del') { $r = shop_acc_book_remove($acc, (int)(isset($body['id']) ? $body['id'] : 0)); }
+		elseif ($op === 'book_default') { $r = shop_acc_book_default($acc, (int)(isset($body['id']) ? $body['id'] : 0)); }
+		else {
+			// saving an address asks the lookup service: it shares the limit of the zone check
+			$_SESSION['shop_zone_hits'] = isset($_SESSION['shop_zone_hits']) ? $_SESSION['shop_zone_hits'] : array();
+			$_SESSION['shop_zone_hits'] = array_values(array_filter($_SESSION['shop_zone_hits'], function ($t) { return $t > time() - 3600; }));
+			if (count($_SESSION['shop_zone_hits']) >= 30) { api_out(array('ok' => false, 'error' => 'Zu viele Adressprüfungen. Bitte versuche es später noch einmal.')); }
+			$_SESSION['shop_zone_hits'][] = time();
+			$r = shop_acc_book_save($acc, (int)(isset($body['id']) ? $body['id'] : 0), $body, !empty($body['is_default']));
+			if ($r['ok']) { $zone = $r['zone']; }
+		}
+		if (!$r['ok']) { api_out($r); }
+		shop_acc_current(true);
+		api_out(array_merge(shop_acc_overview(shop_acc_current()), array('signed_in' => true, 'zone' => $zone)));
 	}
 	if ($op === 'logout') { shop_acc_logout(false); api_out(array('ok' => true)); }
 	if ($op === 'logout_all') { shop_acc_logout(true); api_out(array('ok' => true)); }
@@ -375,6 +393,8 @@ if ($op === 'create') {
 	// the account learns name and number from its first order, so the customer record is complete without typing it twice
 	if ($accNow) { fb_exec("UPDATE ".fb_t('tp_shop_accounts')." SET name = IF(name = '', ?, name), contact_phone = IF(contact_phone = '', ?, contact_phone) WHERE id = ?", 'ssi', array(mb_substr(trim((string)$order['customer_name']), 0, 80), mb_substr(trim((string)$order['phone']), 0, 30), (int)$accNow['id'])); }
 	if ($basket !== '') { shop_basket_mark($basket, 'ordered', (int)$order['id']); }
+	// "Adresse in meinem Konto speichern": never in the way of the order
+	if ($accNow && !empty($body['save_address']) && empty($order['is_test'])) { try { shop_acc_book_from_order($accNow, $order); } catch (Throwable $e) { error_log('mySeat address book: '.$e->getMessage()); } }
 	if ($order['payment_method'] === 'mollie') {
 		$p = shop_mollie_create($order, shop_base_url());
 		if (!$p['ok']) { shop_set_status((int)$order['id'], 'cancelled', 'Zahlung nicht möglich'); if ($basket !== '') { shop_basket_mark($basket, 'locked', 0); } api_out(array('ok' => false, 'error' => $p['error'])); }

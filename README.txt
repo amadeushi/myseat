@@ -52,6 +52,15 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-22 == mySeat v6.101.0 == amadeushi - http://github.com/amadeushi/myseat
+- Kundenkonto: bis zu fünf Lieferadressen anlegen, ändern, entfernen und eine als Standard
+  wählen. An der Online-Kasse wird eine gespeicherte angetippt oder eine neue per Häkchen
+  gespeichert.
+- Es ist dasselbe Adressbuch wie unter Kunden: Gäste mit Konto sehen, was dort für sie
+  eingetragen wird (samt Hinweis). Ein Konto sieht nur Adressen zu seiner bestätigten
+  Nummer oder Mailadresse.
+- "Konto löschen" entfernt auch die Adressen.
+
 2026-12-22 == mySeat v6.100.0 == amadeushi - http://github.com/amadeushi/myseat
 - Kunden: Name (Schreibweise) und bis zu fünf Adressen je Kunde bearbeiten, eine davon als
   Standard. Adressen früherer Lieferungen lassen sich mit einem Tipp übernehmen.

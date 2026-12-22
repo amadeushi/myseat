@@ -56,6 +56,9 @@ function shop_cust_profile_schema() {
 }
 
 // name and addresses of the caller are taken from the address book; $addresses = up to five, one of them the default
+function shop_cust_accounts($c) {
+	return $c['accounts'] ? fb_rows("SELECT id, key_phone, key_mail FROM ".fb_t('tp_shop_accounts')." WHERE id IN (".implode(',', array_map('intval', $c['accounts'])).") ORDER BY id") : array();
+}
 function shop_cust_profile_save($id, $name, $addresses, $by) {
 	$c = shop_cust_find($id); if (!$c) { return array('ok' => false, 'error' => 'Diesen Kunden gibt es nicht mehr.'); }
 	$clean = function ($v, $max) { return mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$v)), 0, $max); };
@@ -73,14 +76,22 @@ function shop_cust_profile_save($id, $name, $addresses, $by) {
 	if (count($list) > SHOP_CUST_ADDR_MAX) { return array('ok' => false, 'error' => 'Höchstens '.SHOP_CUST_ADDR_MAX.' Adressen je Kunde.'); }
 	if ($default < 0) { $default = 0; }
 	$in = shop_cust_in($c['keys']); $now = date('Y-m-d H:i:s');
+	// with an account the addresses lie on its key: the guest sees and uses them there
+	$akey = $c['id'];
+	if ($c['accounts']) { $k = shop_cust_keys($c); $akey = $k[0] !== '' ? $k[0] : ($k[1] !== '' ? $k[1] : $c['id']); }
+	// an address that already lies on the key of one of the accounts stays with it (a customer can have two accounts)
+	$own = array(); $owner = array();
+	foreach (shop_cust_accounts($c) as $a) { foreach (shop_acc_keys($a) as $ak) { if ($ak !== '') { $own[$ak] = true; } } }
+	foreach (fb_rows("SELECT ckey, street FROM ".fb_t('tp_shop_customer_addresses')." WHERE ckey IN ($in)") as $o) { if (isset($own[$o['ckey']])) { $owner[shop_addr_key($o['street'])] = $o['ckey']; } }
 	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_names')." WHERE ckey IN ($in)");
 	// the name as the last order has it needs no entry
 	if ($name !== '' && $name !== $c['name_orig']) { fb_exec("INSERT INTO ".fb_t('tp_shop_customer_names')." (ckey, name, updated_at, updated_by) VALUES (?, ?, ?, ?)", 'ssss', array($c['id'], $name, $now, mb_substr((string)$by, 0, 60))); }
 	fb_exec("DELETE FROM ".fb_t('tp_shop_customer_addresses')." WHERE ckey IN ($in)");
 	foreach ($list as $i => $r) {
 		fb_exec("INSERT INTO ".fb_t('tp_shop_customer_addresses')." (ckey, label, street, zip, city, note, is_default, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", 'ssssssis',
-			array($c['id'], $r['label'], $r['street'], $r['zip'], $r['city'], $r['note'], $i === $default ? 1 : 0, $now));
+			array(isset($owner[shop_addr_key($r['street'])]) ? $owner[shop_addr_key($r['street'])] : $akey, $r['label'], $r['street'], $r['zip'], $r['city'], $r['note'], $i === $default ? 1 : 0, $now));
 	}
+	foreach (shop_cust_accounts($c) as $a) { shop_acc_book_sync($a); }
 	shop_cust_log($c['id'], 'profile', 'Name und Adressen gespeichert (Adressen: '.count($list).')', $by);
 	shop_cust_index(true);
 	return array('ok' => true);
@@ -274,6 +285,10 @@ function shop_cust_log($ckey, $event, $detail, $by) {
 function shop_cust_card($id) {
 	$idx = shop_cust_index();
 	if (!isset($idx[$id])) { return null; }
+	// an address typed into the account before the address book existed shows up in the book
+	$added = false;
+	foreach (shop_cust_accounts($idx[$id]) as $a) { if (shop_acc_book_import($a)) { $added = true; } }
+	if ($added) { shop_cust_index(true); $idx = shop_cust_index(); if (!isset($idx[$id])) { return null; } }
 	$c = $idx[$id]; $m = shop_cust_match($c['keys']); $og = "(o.guest_key IN (".shop_cust_in($c['keys']).") OR o.guest_key2 IN (".shop_cust_in($c['keys'])."))"; $cfg = shop_stamp_cfg();
 	$orders = array();
 	foreach (fb_rows("SELECT o.id, o.number, o.day_no, o.created_at, o.type, o.status, o.source, o.payment_method, o.total_cents, o.customer_name FROM ".fb_t('tp_shop_orders')." o WHERE o.is_test = 0 AND o.status <> 'pending' AND $og ORDER BY o.id DESC LIMIT 15") as $r) {

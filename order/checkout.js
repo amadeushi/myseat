@@ -193,6 +193,7 @@
 			if (c.name) { p.name = c.name; }
 			if (c.mail) { p.email = c.mail; }
 			REMEMBER.forEach(function (k) { var el = form.elements[k]; if (p[k] && el && !el.value) { el.value = p[k]; filled = true; } });
+			S.book = r.addresses || []; S.bookMax = r.address_max || 5;
 			// the delivery address saved in the account replaces what the browser remembered
 			var ad = r.address;
 			if (ad && !S.addrApplied) {
@@ -200,9 +201,43 @@
 				[['street', 'street'], ['zip', 'zip'], ['city', 'city'], ['address_note', 'note']].forEach(function (m) { var el = form.elements[m[0]]; if (el && ad[m[1]] !== undefined && ad[m[1]] !== '') { el.value = ad[m[1]]; filled = true; } });
 			}
 			if (filled && S.cart.length && S.mode === 'delivery') { checkZone(); }
+			renderBook();
 			S.stampSig = ''; refreshStamp();
 		}).catch(function () {});
 	}
+	// signed in: the saved addresses as buttons above the fields, and the offer to keep a new one
+	function sameAddr(a) {
+		var n = function (s) { return String(s).toLowerCase().replace(/ß/g, 'ss').replace(/strasse/g, 'str').replace(/[\s.,\-]+/g, ''); }, f = form.elements;
+		return n(a.street) === n(f.street.value) && (!a.zip || !f.zip.value.trim() || a.zip === f.zip.value.trim());
+	}
+	function renderBook() {
+		var box = $('#co-saved'), wrap = $('#co-save-wrap'); if (!box || !S.signedIn || !S.book) { return; }
+		var sig = S.book.map(function (a) { return a.id; }).join(',') + '|' + S.book.map(sameAddr).join('') + '|' + (form.elements.street.value.trim() ? 1 : 0);
+		if (box.dataset.sig !== sig) {
+			box.dataset.sig = sig;
+			var had = box.contains(document.activeElement) ? document.activeElement.dataset.pick : null;
+			box.textContent = '';
+			if (S.book.length) {
+				var any = false, btn = function (text, pick, on) { var b = document.createElement('button'); b.type = 'button'; b.className = 'co-saved-btn' + (on ? ' is-on' : ''); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = text; b.dataset.pick = pick; box.appendChild(b); };
+				S.book.forEach(function (a) { var on = !any && sameAddr(a); any = any || on; btn((a.label ? a.label + ': ' : '') + a.street, a.id, on); });
+				btn('Andere Adresse', 'new', !any);
+			}
+			box.hidden = !S.book.length;
+			if (had) { var again = box.querySelector('[data-pick="' + had + '"]'); if (again) { again.focus(); } }
+		}
+		var typed = form.elements.street.value.trim() !== '';
+		wrap.hidden = !(typed && !S.zoneWords && S.book.length < S.bookMax && !S.book.some(sameAddr));
+	}
+	$('#co-saved').addEventListener('click', function (ev) {
+		var b = ev.target.closest('[data-pick]'); if (!b) { return; }
+		var a = (S.book || []).filter(function (x) { return String(x.id) === b.dataset.pick; })[0] || { street: '', zip: '', city: 'Hildesheim', note: '' };
+		[['street', a.street], ['zip', a.zip], ['city', a.city], ['address_note', a.note]].forEach(function (m) { form.elements[m[0]].value = m[1]; });
+		// through the same events as typing: zone, fee, summary and what the browser remembers follow
+		['input', 'change'].forEach(function (t) { form.elements.street.dispatchEvent(new Event(t, { bubbles: true })); });
+		if (!a.street) { if (b.dataset.pick === 'new') { form.elements.street.focus(); } }
+		renderBook();
+	});
+	['input', 'change'].forEach(function (t) { form.addEventListener(t, function (ev) { if (ev.target && /^(street|zip|city)$/.test(ev.target.name)) { renderBook(); } }); });
 	function refreshStamp() {
 		clearTimeout(stampTimer);
 		if (!$('#co-stamp') || !S.cart.length) { return; }
@@ -568,7 +603,7 @@
 		post('create', {
 			idem: S.idem,
 			type: S.mode, when: when, payment: S.pay, tip: tipCents(), name: f.name.value, phone: f.phone.value, email: f.email.value, note: f.note.value, nl_news: f.nl_news.checked ? 1 : 0, nl_stamps: f.nl_stamps.checked ? 1 : 0,
-			street: f.street.value, zip: f.zip.value, city: f.city.value, words: S.zoneWords, address_note: f.address_note.value, website: f.website.value, coupon: S.coupon ? S.coupon.code : '', gv_number: S.gv ? S.gv.number : '', gv_code: S.gv ? S.gv.code : '', extra: S.extra, addon: addonCents() > 0 ? S.addon.id : 0,
+			street: f.street.value, zip: f.zip.value, city: f.city.value, words: S.zoneWords, address_note: f.address_note.value, save_address: !$('#co-save-wrap').hidden && f.save_address.checked ? 1 : 0, website: f.website.value, coupon: S.coupon ? S.coupon.code : '', gv_number: S.gv ? S.gv.number : '', gv_code: S.gv ? S.gv.code : '', extra: S.extra, addon: addonCents() > 0 ? S.addon.id : 0,
 			lines: S.cart.map(function (l) { return { pid: l.pid, vid: l.vid, opts: l.opts, qty: l.qty, note: l.note }; }),
 			group: S.group ? S.group.token : '', me: S.group ? S.group.me : '', rev: S.group ? (S.group.rev || '') : ''
 		}).then(function (r) {

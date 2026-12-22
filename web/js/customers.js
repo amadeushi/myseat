@@ -86,6 +86,7 @@
 		var p = S.prof, have = p.addresses.map(addrKey), free = p.addresses.length < c.address_max;
 		var field = function (i, k, label, max, cls) { return '<label class="cu-pf' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><input type="text" data-pf="' + k + '" data-i="' + i + '" maxlength="' + max + '" value="' + esc(p.addresses[i][k]) + '" autocomplete="off"/></label>'; };
 		var h = '<div class="cu-form"><label class="cu-pf"><span>Name</span><input type="text" id="cu-pname" maxlength="120" value="' + esc(p.name) + '" autocomplete="off"/></label>';
+		if (c.accounts.length) { h += '<p class="cu-hint">Hier gibt es ein Kundenkonto: Diese Adressen samt Bezeichnung und Hinweis sind dort sichtbar und änderbar.</p>'; }
 		h += p.addresses.map(function (a, i) {
 			return '<fieldset class="cu-addr"><legend>Adresse ' + (i + 1) + '</legend>' + field(i, 'label', 'Bezeichnung (z. B. Büro)', 40) + field(i, 'street', 'Straße und Hausnummer', 160) +
 				'<div class="cu-pf-row">' + field(i, 'zip', 'PLZ', 10, 'is-zip') + field(i, 'city', 'Ort', 80) + '</div>' + field(i, 'note', 'Hinweis zur Adresse', 200) +
