@@ -63,6 +63,11 @@ if ($op === 'zone_info') {
 // what the caller can be told (time, hours, pause), the caller himself, the dishes ordered most, the last orders of the till
 if ($op === 'quote') { pos_out(array_merge(array('ok' => true), shop_pos_quote(isset($_GET['type']) ? (string)$_GET['type'] : 'delivery'))); }
 if ($op === 'customer') { pos_out(array_merge(array('ok' => true), shop_pos_customer(isset($_GET['phone']) ? (string)$_GET['phone'] : ''))); }
+// guests by name, while the staff types it
+if ($op === 'guest_search') {
+	require_once('../classes/shop_customers.class.php');
+	pos_out(array('ok' => true, 'guests' => shop_pos_guest_search(mb_substr((string)(isset($_GET['q']) ? $_GET['q'] : ''), 0, 80))));
+}
 if ($op === 'popular') { pos_out(array('ok' => true, 'ids' => shop_pos_popular())); }
 if ($op === 'recent') { pos_out(array('ok' => true, 'orders' => shop_pos_recent())); }
 if ($op === 'guest_history') {

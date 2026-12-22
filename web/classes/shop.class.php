@@ -1540,16 +1540,26 @@ function shop_pos_quote($type) {
 		'until' => !empty($st['until']) ? date('H:i', $st['until']) : '', 'next' => !empty($st['next']) ? date('d.m. H:i', $st['next']) : '', 'note' => isset($st['note']) ? (string)$st['note'] : '',
 		'windows' => $windows, 'slots' => $slots, 'min_order_cents' => $type === 'delivery' ? shop_cents(shop_setting('min_order_delivery')) : shop_cents(shop_setting('min_order_pickup')));
 }
+// which orders belong to a number: array(column, value). By the guest key, so that 0176..., +49176... and 0049 176... are
+// the same caller; comparing the text of the number only when no key can be made of it
+function shop_phone_match($phone) {
+	$k = shop_coupon_guest_keys($phone, '');
+	if ($k[0] === '') { return array('phone', $phone); }
+	require_once __DIR__.'/shop_account.class.php';
+	shop_acc_backfill_keys();   // orders taken at the till get their key here
+	return array('guest_key', $k[0]);
+}
 // who is calling: the orders of this number (name, address, what was ordered), how often, the favourite dishes and an order that is open right now
 function shop_pos_customer($phone) {
 	$phone = trim((string)$phone);
 	if ($phone === '' || !shop_phone_ok($phone)) { return array('n' => 0, 'orders' => array(), 'open' => array(), 'fav' => array()); }
 	$orders = shop_guest_history($phone, 5);
-	$n = (int)fb_row("SELECT COUNT(*) AS n FROM ".fb_t('tp_shop_orders')." WHERE phone = ? AND is_test = 0 AND status <> 'cancelled'", 's', array($phone))['n'];
+	list($match, $key) = shop_phone_match($phone);
+	$n = (int)fb_row("SELECT COUNT(*) AS n FROM ".fb_t('tp_shop_orders')." WHERE $match = ? AND is_test = 0 AND status <> 'cancelled'", 's', array($key))['n'];
 	$open = array_map(function ($r) { return array('id' => (int)$r['id'], 'day_no' => (int)$r['day_no'], 'status' => $r['status'], 'type' => $r['type'], 'time' => substr($r['created_at'], 11, 5)); },
-		fb_rows("SELECT id, day_no, status, type, created_at FROM ".fb_t('tp_shop_orders')." WHERE phone = ? AND is_test = 0 AND order_date = ? AND status IN ('new', 'accepted', 'preparing', 'ready', 'delivering') ORDER BY id DESC LIMIT 3", 'ss', array($phone, date('Y-m-d'))));
+		fb_rows("SELECT id, day_no, status, type, created_at FROM ".fb_t('tp_shop_orders')." WHERE $match = ? AND is_test = 0 AND order_date = ? AND status IN ('new', 'accepted', 'preparing', 'ready', 'delivering') ORDER BY id DESC LIMIT 3", 'ss', array($key, date('Y-m-d'))));
 	$fav = array_map(function ($r) { return (int)$r['product_id']; }, fb_rows("SELECT i.product_id, SUM(i.qty) AS q FROM ".fb_t('tp_shop_order_items')." i JOIN ".fb_t('tp_shop_orders')." o ON o.id = i.order_id
-		WHERE o.phone = ? AND o.is_test = 0 AND o.status <> 'cancelled' AND i.product_id IS NOT NULL GROUP BY i.product_id ORDER BY q DESC LIMIT 8", 's', array($phone)));
+		WHERE o.$match = ? AND o.is_test = 0 AND o.status <> 'cancelled' AND i.product_id IS NOT NULL GROUP BY i.product_id ORDER BY q DESC LIMIT 8", 's', array($key)));
 	// what the customer backend knows about the caller: the note and marks (they must be seen before saying yes), the stamp card, a voucher
 	$cust = null;
 	if (function_exists('shop_cust_by_phone') || is_file(__DIR__.'/shop_customers.class.php')) {
@@ -1737,7 +1747,8 @@ function shop_create_manual_order($in) {
 function shop_guest_history($phone, $limit = 5) {
 	$phone = trim((string)$phone);
 	if ($phone === '' || !shop_phone_ok($phone)) { return array(); }
-	$rows = fb_rows("SELECT * FROM ".fb_t('tp_shop_orders')." WHERE phone = ? AND is_test = 0 ORDER BY created_at DESC LIMIT ?", 'si', array($phone, (int)$limit));
+	list($match, $key) = shop_phone_match($phone);
+	$rows = fb_rows("SELECT * FROM ".fb_t('tp_shop_orders')." WHERE $match = ? AND is_test = 0 ORDER BY created_at DESC LIMIT ?", 'si', array($key, (int)$limit));
 	$out = array();
 	foreach ($rows as $r) {
 		$out[] = array(

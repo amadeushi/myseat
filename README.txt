@@ -52,6 +52,14 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-22 == mySeat v6.99.2 == amadeushi - http://github.com/amadeushi/myseat
+- Telefonannahme: der Anrufer wird unabhängig von der Schreibweise der Nummer erkannt
+  (0176..., +49176..., 0049 176 ...). Historie, Anzahl, offene Bestellung von heute und
+  Lieblingsgerichte suchten vorher nach dem exakten Text.
+- Telefonannahme: ab drei Buchstaben im Namensfeld werden bisherige Gäste vorgeschlagen
+  (Name, Nummer, Straße). Ein Tipp übernimmt Nummer, Name und letzte Lieferadresse,
+  danach erscheinen Historie, Stempel und Gutschein wie nach dem Eintippen der Nummer.
+
 2026-12-22 == mySeat v6.99.1 == amadeushi - http://github.com/amadeushi/myseat
 - Reservierungswidget: ein gemerktes, inzwischen vergangenes Datum wird durch heute ersetzt.
   Vorher stand im Feld heute, Uhrzeiten und Hinweise galten aber für den alten Tag.

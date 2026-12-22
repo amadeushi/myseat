@@ -44,6 +44,30 @@ function shop_cust_uf_union(&$p, $a, $b) {
 }
 function shop_cust_digits($phone) { $d = preg_replace('/\D/', '', (string)$phone); return $d; }
 
+// the till: guests whose name contains every typed word, from the past orders with a phone number - one entry per number,
+// the newest name and number, the address of the newest delivery. Portal orders carry proxy numbers and are left out.
+function shop_pos_guest_search($q) {
+	$words = array_slice(preg_split('/\s+/u', trim((string)$q), -1, PREG_SPLIT_NO_EMPTY), 0, 3);
+	if (mb_strlen(implode('', $words)) < 3) { return array(); }
+	$where = ''; $args = array();
+	foreach ($words as $w) { $where .= ' AND customer_name LIKE ?'; $args[] = '%'.addcslashes($w, '%_\\').'%'; }
+	$rows = fb_rows("SELECT customer_name, phone, type, street, zip, city, address_note FROM ".fb_t('tp_shop_orders')."
+		WHERE is_test = 0 AND status NOT IN ('cancelled', 'failed', 'pending') AND phone <> '' AND source NOT IN ('uber_eats', 'lieferando', 'courier')$where
+		ORDER BY id DESC LIMIT 300", str_repeat('s', count($args)), $args);
+	$out = array();
+	foreach ($rows as $r) {
+		$k = shop_coupon_guest_keys($r['phone'], '')[0]; if ($k === '') { $k = $r['phone']; }
+		if (!isset($out[$k])) {
+			if (count($out) >= 6) { continue; }
+			$out[$k] = array('name' => $r['customer_name'], 'phone' => $r['phone'], 'street' => '', 'zip' => '', 'city' => '', 'address_note' => '');
+		}
+		if ($out[$k]['street'] === '' && $r['type'] === 'delivery' && $r['street'] !== '') {
+			foreach (array('street', 'zip', 'city', 'address_note') as $f) { $out[$k][$f] = (string)$r[$f]; }
+		}
+	}
+	return array_values($out);
+}
+
 // all customers, as array(id => record); built once per request
 function shop_cust_index($reset = false) {
 	static $idx = null;

@@ -511,9 +511,10 @@
 		if (sug.idx >= 0) { streetEl.setAttribute('aria-activedescendant', 'pos-sug-' + sug.idx); } else { streetEl.removeAttribute('aria-activedescendant'); }
 	}
 	// the list is fixed to the screen, not to the scrolling Bon (which would cut it off): below the field, or above it when there is not enough room below
-	function sugPlace() {
+	function sugPlace() { placeList(sugList, streetEl); }
+	function placeList(sugList, anchor) {
 		if (sugList.hidden) { return; }
-		var r = streetEl.getBoundingClientRect(), vh = window.innerHeight, below = vh - r.bottom - 12, above = r.top - 12, want = Math.min(sugList.scrollHeight + 10, 340);
+		var r = anchor.getBoundingClientRect(), vh = window.innerHeight, below = vh - r.bottom - 12, above = r.top - 12, want = Math.min(sugList.scrollHeight + 10, 340);
 		var up = below < want && above > below, room = Math.max(120, Math.min(340, up ? above : below));
 		sugList.style.left = r.left + 'px'; sugList.style.width = r.width + 'px'; sugList.style.maxHeight = room + 'px';
 		if (up) { sugList.style.top = 'auto'; sugList.style.bottom = (vh - r.top + 4) + 'px'; } else { sugList.style.bottom = 'auto'; sugList.style.top = (r.bottom + 4) + 'px'; }
@@ -562,6 +563,53 @@
 	streetEl.addEventListener('blur', function () { setTimeout(sugClose, 150); });
 	// pointerdown, not click: the field must not lose its focus before the pick (and a finger or a trackball behaves the same)
 	sugList.addEventListener('pointerdown', function (ev) { var li = ev.target.closest('li'); if (!li) { return; } ev.preventDefault(); sugPick(+li.dataset.i); });
+	// ---- guests by name: the number is not at hand, the name is. A suggestion fills number, name and the last address; from there the
+	// caller is recognised as if the number had been typed. Nothing is ever taken by itself - typing on leaves the field as it is.
+	var who = { items: [], idx: -1, timer: 0, seq: 0, filled: false, tracking: false }, nameEl = f.elements.name, whoList = document.createElement('ul');
+	whoList.id = 'pos-who'; whoList.className = 'kx-sug'; whoList.setAttribute('role', 'listbox'); whoList.setAttribute('aria-label', 'Gäste mit diesem Namen'); whoList.hidden = true;
+	nameEl.parentNode.appendChild(whoList);
+	nameEl.setAttribute('role', 'combobox'); nameEl.setAttribute('aria-autocomplete', 'list'); nameEl.setAttribute('aria-controls', 'pos-who'); nameEl.setAttribute('aria-expanded', 'false');
+	function whoClose() { ++who.seq; clearTimeout(who.timer); who.items = []; who.idx = -1; whoList.hidden = true; whoList.innerHTML = ''; nameEl.setAttribute('aria-expanded', 'false'); nameEl.removeAttribute('aria-activedescendant'); }
+	function whoMark() {
+		$$('li', whoList).forEach(function (li, i) { li.setAttribute('aria-selected', i === who.idx ? 'true' : 'false'); li.classList.toggle('is-on', i === who.idx); });
+		if (who.idx >= 0) { nameEl.setAttribute('aria-activedescendant', 'pos-who-' + who.idx); } else { nameEl.removeAttribute('aria-activedescendant'); }
+	}
+	// the name field is narrow (half a row): the list is as wide as the whole row, and follows it while it is open
+	function whoTrack() { if (whoList.hidden) { who.tracking = false; return; } placeList(whoList, nameEl.closest('.kx-row2')); requestAnimationFrame(whoTrack); }
+	function whoShow(items) {
+		who.items = items; who.idx = -1;
+		if (!items.length || document.activeElement !== nameEl) { whoClose(); return; }
+		whoList.innerHTML = items.map(function (g, i) { return '<li role="option" id="pos-who-' + i + '" data-i="' + i + '"><b>' + esc(g.name) + '</b><small>' + esc(g.phone + (g.street ? ' · ' + g.street : '')) + '</small></li>'; }).join('');
+		whoList.hidden = false; nameEl.setAttribute('aria-expanded', 'true'); placeList(whoList, nameEl.closest('.kx-row2')); whoMark();
+		if (!who.tracking) { who.tracking = true; requestAnimationFrame(whoTrack); }
+	}
+	function whoAsk() {
+		var q = nameEl.value.trim(); if (q.length < 3) { whoClose(); return; }
+		var seq = ++who.seq;
+		get('guest_search', { q: q }).then(function (r) { if (seq === who.seq) { whoShow(r && r.ok ? r.guests : []); } }).catch(function () { whoClose(); });
+	}
+	function whoPick(i) {
+		var g = who.items[i]; if (!g) { return; }
+		whoClose(); clearTimeout(phoneTimer);
+		if ($('#pos-no-phone').checked) { $('#pos-no-phone').checked = false; f.elements.phone.disabled = false; }
+		f.elements.name.value = g.name; f.elements.phone.value = g.phone;
+		// the guest's address replaces what is there; a guest without one only clears an address that an earlier pick had filled in
+		if (g.street || who.filled) { ['street', 'zip', 'city', 'address_note'].forEach(function (k) { f.elements[k].value = g[k] || ''; }); }
+		who.filled = !!g.street;
+		sugClose(); clearTimeout(zoneTimer); checkZone();
+		lastLookup = ''; lookup();
+	}
+	nameEl.addEventListener('input', function () { clearTimeout(who.timer); who.timer = setTimeout(whoAsk, 250); });
+	nameEl.addEventListener('keydown', function (ev) {
+		if (whoList.hidden) { return; }
+		if (ev.key === 'ArrowDown') { ev.preventDefault(); who.idx = (who.idx + 1) % who.items.length; whoMark(); }
+		else if (ev.key === 'ArrowUp') { ev.preventDefault(); who.idx = who.idx <= 0 ? who.items.length - 1 : who.idx - 1; whoMark(); }
+		else if (ev.key === 'Enter' && who.idx >= 0 && !ev.ctrlKey && !ev.metaKey) { ev.preventDefault(); ev.stopPropagation(); whoPick(who.idx); }
+		else if (ev.key === 'Escape') { ev.stopPropagation(); whoClose(); }
+		else if (ev.key === 'Tab') { whoClose(); }
+	});
+	nameEl.addEventListener('blur', function () { setTimeout(whoClose, 150); });
+	whoList.addEventListener('pointerdown', function (ev) { var li = ev.target.closest('li'); if (!li) { return; } ev.preventDefault(); whoPick(+li.dataset.i); });
 	function syncType() {
 		var pickup = type() === 'pickup';
 		$('#pos-address').hidden = pickup; $('#pos-no-phone-label').hidden = !pickup;
@@ -849,7 +897,7 @@
 		}).catch(function () { $('#kx-go').disabled = !cart.length; fail('Keine Verbindung. Bitte versuche es noch einmal.'); });
 	});
 	function resetBon() {
-		cart = []; saveCart(); f.reset(); S.when = null; S.zone = null; S.zoneErr = ''; S.customer = null; S.payWith = 0; S.gv = null; if ($('#kx-gv-num')) { $('#kx-gv-num').value = ''; $('#kx-gv-code').value = ''; $('#kx-gv-msg').textContent = ''; } S.disc = false; S.vch = true; S.discWhy = ''; S.sur = 0; S.surWhy = ''; S.panel = ''; $('#kx-sur-in').value = ''; S.prefilled = false; lastLookup = ''; zoneSeq++;
+		cart = []; saveCart(); f.reset(); whoClose(); who.filled = false; S.when = null; S.zone = null; S.zoneErr = ''; S.customer = null; S.payWith = 0; S.gv = null; if ($('#kx-gv-num')) { $('#kx-gv-num').value = ''; $('#kx-gv-code').value = ''; $('#kx-gv-msg').textContent = ''; } S.disc = false; S.vch = true; S.discWhy = ''; S.sur = 0; S.surWhy = ''; S.panel = ''; $('#kx-sur-in').value = ''; S.prefilled = false; lastLookup = ''; zoneSeq++;
 		$('#pos-zone').innerHTML = ''; $('#kx-custom').hidden = true; $('#kx-cash-in').value = ''; $('#pos-search').value = ''; $('#pos-search-clear').hidden = true;
 		renderCart(); renderCust(); pickDefaultCat(); renderCats(); renderProducts(); syncType(); setMsg('');
 		f.elements.phone.focus();
