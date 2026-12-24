@@ -52,6 +52,10 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-24 == mySeat v6.102.2 == amadeushi - http://github.com/amadeushi/myseat
+- Bestätigungsseite für Gäste (Link aus der Mail): Das Datum fehlte, es stand nur der Wochentag
+  da. Die Seite liest das Datumsformat jetzt erst, wenn der Betrieb der Reservierung feststeht.
+
 2026-12-22 == mySeat v6.102.1 == amadeushi - http://github.com/amadeushi/myseat
 - Uber-Eats-Bons: Die Anweisung an das Lesemodell nennt jetzt alle Adresszusätze (Etage,
   Apartment, Gebäudename, Code). Ohne den Satz ließen die neuen Modelle sie weg. n8n liest

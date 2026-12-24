@@ -275,8 +275,12 @@ require_once __DIR__ . '/../web/classes/mysql_compat.php'; session_start();
 		$is_pending = (isset($res['reservation_approval']) && $res['reservation_approval'] === 'pending');
 		$is_past = ($res['reservation_date'] < date('Y-m-d'));
 		$brand = $outlet_name !== '' ? $outlet_name : $prp_info['name'];
-		$when = bm_weekday($res['reservation_date'], $lang).', '.date($general['dateformat'], strtotime($res['reservation_date']));
-		$at = formatTimeGuest($res['reservation_time'], $lang).$t['clock'];
+// $general was loaded before the property was known (a guest from the mail link has no session), so the
+// date format is read again here - without it the date came out empty
+		$gs = querySQL('settings_inc');
+		$date_format = !empty($gs['dateformat']) ? $gs['dateformat'] : 'd.m.Y';
+		$when = bm_weekday($res['reservation_date'], $lang).', '.date($date_format, strtotime($res['reservation_date']));
+		$at =formatTimeGuest($res['reservation_time'], $lang).$t['clock'];
 		$tel_digits = preg_replace('/\D/', '', (string)$contact_phone);
 		$tel_href = strlen($tel_digits) >= 6 ? 'tel:'.(substr($tel_digits, 0, 1) === '0' ? '+49'.substr($tel_digits, 1) : '+'.$tel_digits) : '';
 		// calendar file of this reservation (same event as in the confirmation mail: same UID, so no duplicate)
