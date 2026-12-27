@@ -52,7 +52,12 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
-2026-12-24 == mySeat v6.102.2 == amadeushi - http://github.com/amadeushi/myseat
+2026-12-27 == mySeat v6.102.3 == amadeushi - http://github.com/amadeushi/myseat
+- Fahrerkarte: Meldet ein Fahrer einen Standort weit außerhalb des Liefergebiets, blieb die Karte
+  leer. Der Ausschnitt richtet sich jetzt nur nach Punkten im Liefergebiet, und die Karte zoomt
+  nicht weiter heraus, als Kacheln vorhanden sind.
+
+2026-12-24 == mySeat v6.102.2 ==amadeushi - http://github.com/amadeushi/myseat
 - Bestätigungsseite für Gäste (Link aus der Mail): Das Datum fehlte, es stand nur der Wochentag
   da. Die Seite liest das Datumsformat jetzt erst, wenn der Betrieb der Reservierung feststeht.
 

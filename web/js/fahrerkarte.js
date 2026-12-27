@@ -217,11 +217,18 @@
 	let map = null, L_ = {};
 	function initMap() {
 		if (map || !window.L) { return; }
-		map = L.map('fk-map', { zoomControl: true, attributionControl: true }).setView([52.1508, 9.9511], 12);
+		map = L.map('fk-map', { zoomControl: true, attributionControl: true, minZoom: 10 }).setView([52.1508, 9.9511], 12);
 		L.tileLayer('ajax/tile.php?z={z}&x={x}&y={y}', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
 		['zones', 'trails', 'routes', 'pins', 'drivers', 'link', 'ghost'].forEach(n => { L_[n] = L.layerGroup().addTo(map); });
 		map.on('click', clearSel);
 		window.addEventListener('resize', () => map.invalidateSize());
+	}
+	// the area order/tile_proxy.php has tiles for: a point outside (a driver's phone reporting a far away position) must not pull the view there,
+	// the map would be empty
+	const inArea = p => p[0] >= 51.9 && p[0] <= 52.4 && p[1] >= 9.5 && p[1] <= 10.4;
+	function showPoints(pts, pad) {
+		const near = pts.filter(inArea);
+		if (near.length === 1) { map.setView(near[0], Math.max(map.getZoom(), 14)); } else if (near.length) { map.fitBounds(near, { padding: [pad, pad], maxZoom: 15 }); }
 	}
 	function icon(cls, html, size, anchor) { return L.divIcon({ className: cls, html: html, iconSize: size, iconAnchor: anchor || [size[0] / 2, size[1] / 2] }); }
 	function trailLines(pts, color, weight, alpha) {
@@ -270,18 +277,18 @@
 		const d = sel.d ? findD(sel.d) : null, o = sel.o ? findO(sel.o) : null;
 		if (d && o && d.lat != null && o.lat != null) { L.polyline([[d.lat, d.lng], [o.lat, o.lng]], { color: '#f6f1e6', weight: 3, opacity: 0.9, dashArray: '2 8', interactive: false }).addTo(L_.link); }
 		drawGhost();
-		if ((fit || first) && all.length) { first = false; map.fitBounds(all, { padding: [60, 60], maxZoom: 15 }); }
+		if ((fit || first) && all.length) { first = false; showPoints(all, 60); }
 	}
 	function focusDriver() {
 		const d = findD(sel.d); if (!d || !map || d.lat == null) { return; }
 		const pts = [[d.lat, d.lng]]; d.stops.forEach(id => { const o = findO(id); if (o && o.lat != null) { pts.push([o.lat, o.lng]); } });
-		if (pts.length === 1) { map.setView(pts[0], Math.max(map.getZoom(), 14)); } else { map.fitBounds(pts, { padding: [90, 90], maxZoom: 15 }); }
+		showPoints(pts, 90);
 	}
 	function focusOrder() {
 		const o = findO(sel.o); if (!o || !map || o.lat == null) { return; }
 		const pts = [[o.lat, o.lng]]; (o.cands || []).slice(0, 2).forEach(c => { const d = findD(c.driver); if (d && d.lat != null) { pts.push([d.lat, d.lng]); } });
 		if (sel.d) { const d = findD(sel.d); if (d && d.lat != null) { pts.push([d.lat, d.lng]); } }
-		if (pts.length === 1) { map.setView(pts[0], Math.max(map.getZoom(), 14)); } else { map.fitBounds(pts, { padding: [90, 90], maxZoom: 15 }); }
+		showPoints(pts, 90);
 	}
 
 	/* ---- selection ---- */
