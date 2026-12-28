@@ -1,0 +1,47 @@
+/* Status page only (status.php): the arrival time first, one bar for the progress, sections parted by lines instead of boxes. */
+.shop-shell .st-wrap { --font-body: 'Source Sans 3', 'Raleway', -apple-system, 'Segoe UI', sans-serif; --radius-sm: 6px; --radius-md: 8px; --radius-pill: 8px; font-family: var(--font-body); font-size: 17px; }
+
+.shop-shell .st-nr { margin: 0; color: var(--text-muted); font-size: 15px; }
+.shop-shell .st-wrap .st-title { margin: 2px 0 0; font-size: clamp(30px, 8.2vw, 36px); }
+.shop-shell .st-wrap .st-title.is-success { color: var(--text); }
+.shop-shell .st-wrap .st-lead { margin-top: 6px; }
+.shop-shell .st-wrap .st-lead:empty { display: none; }
+
+/* arrival time: label left, the time large on the right */
+.shop-shell .st-wrap .st-eta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 14px; padding: 0; border: 0; border-radius: 0; background: none; }
+.shop-shell .st-wrap .st-eta > span:first-child { flex: 1; margin: 0; font-size: 15px; }
+.shop-shell .st-wrap .st-eta strong { font-family: var(--font-body); font-weight: 700; font-size: 46px; color: var(--text); font-variant-numeric: lining-nums tabular-nums; }
+.shop-shell .st-wrap .st-eta > span:last-child { margin: 0; font-size: 17px; }
+.shop-shell .st-wrap .st-eta.is-ready { display: block; }
+.shop-shell .st-wrap .st-eta.is-ready > span:first-child { display: block; font-size: 15px; }
+.shop-shell .st-wrap .st-eta.is-ready strong { display: block; font-size: 32px; line-height: 1.15; }
+.shop-shell .st-wrap .st-eta[hidden] { display: none; }
+
+/* progress: one bar with a segment per step; the step names stay for screen readers, the line below says it in words */
+.shop-shell .st-wrap .st-steps { display: flex; gap: 4px; margin: 14px 0 0; padding: 0; list-style: none; }
+.shop-shell .st-wrap .st-step { position: relative; display: block; flex: 1; height: 6px; padding: 0; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.shop-shell .st-wrap .st-step::before, .shop-shell .st-wrap .st-step::after { display: none; }
+.shop-shell .st-wrap .st-step span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.shop-shell .st-wrap .st-step.is-done { background: var(--gold); }
+.shop-shell .st-wrap .st-step.is-now { background: var(--gold-strong); }
+.shop-shell .st-wrap .st-now { margin-top: 10px; }
+.shop-shell .st-wrap .st-hint { margin-top: 4px; font-size: 14px; }
+
+/* sections: a line above, no card around */
+.shop-shell .st-wrap :is(.st-box, .st-push, .st-nl, .st-switch, .st-pay) { margin: 24px 0 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--border-soft); border-radius: 0; background: none; }
+.shop-shell .st-wrap .st-box:empty { display: none; }
+.shop-shell .st-wrap .st-push .cart-go { background: transparent; color: var(--text); border: 1px solid var(--gold); }
+.shop-shell .st-wrap .st-push[hidden] { display: none; }
+/* the one thing that must not be missed keeps its frame */
+.shop-shell .st-wrap .st-box.st-driverhere { padding: 18px 16px; border: 2px solid var(--gold); border-radius: var(--radius-md); }
+
+/* after the delivery: something missing is a clear button, ordering again the only filled one below it */
+.shop-shell .st-wrap .st-issue .st-issue-actions .cart-go, .shop-shell .st-wrap .st-issue > .cart-go { width: 100%; background: transparent; color: var(--text); border: 1px solid var(--gold); }
+.shop-shell .st-wrap .st-issue-form .cart-go { background: var(--gold); color: #1a1408; }
+.shop-shell .st-wrap .st-stars { justify-content: space-between; max-width: 320px; }
+.shop-shell .st-wrap .st-again { margin-top: 20px; }
+.shop-shell .st-wrap .st-again a { display: flex; width: 100%; justify-content: center; }
+
+/* the game while waiting: one row at the end */
+.shop-shell .st-wrap .st-ride-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin-top: 24px; border-top: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft); color: var(--text); font-weight: 600; text-decoration: none; }
+.shop-shell .st-wrap .st-ride-row::after { content: "\203A"; flex: none; color: var(--gold); font-size: 24px; }

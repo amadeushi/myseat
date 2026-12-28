@@ -29,12 +29,13 @@ $card_on = $shop_public && $card_cfg['on'] && !shop_acc_current(); // card game 
 	<meta name="theme-color" content="#0c0b0a"/>
 	<meta name="robots" content="noindex,nofollow"/>
 	<title>Bestellen &ndash; <?php echo shop_h($brand); ?></title>
-	<link rel="stylesheet" href="../web/fonts/fonts.css"/>
+	<link rel="stylesheet" href="../web/fonts/fonts.css?v=<?php echo @filemtime(__DIR__.'/../web/fonts/fonts.css'); ?>"/>
 	<link rel="stylesheet" href="shop.css?v=<?php echo @filemtime(__DIR__.'/shop.css'); ?>"/>
 	<?php if ($has_conf): ?><link rel="stylesheet" href="pizza.css?v=<?php echo @filemtime(__DIR__.'/pizza.css'); ?>"/><?php endif; ?>
 	<?php if ($has_sn): ?><link rel="stylesheet" href="schnitzel.css?v=<?php echo @filemtime(__DIR__.'/schnitzel.css'); ?>"/><?php endif; ?>
 	<?php if ($acc_on): ?><link rel="stylesheet" href="stempel.css?v=<?php echo @filemtime(__DIR__.'/stempel.css'); ?>"/><link rel="stylesheet" href="konto.css?v=<?php echo @filemtime(__DIR__.'/konto.css'); ?>"/><?php endif; ?>
 	<?php if ($card_on): ?><link rel="stylesheet" href="cardgame.css?v=<?php echo @filemtime(__DIR__.'/cardgame.css'); ?>"/><?php endif; ?>
+<link rel="stylesheet" href="shop-page.css?v=<?php echo @filemtime(__DIR__.'/shop-page.css'); ?>"/>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 	<script type="speculationrules">{"prerender":[{"where":{"selector_matches":"a[href='checkout.php']"},"eagerness":"moderate"}]}</script>
@@ -56,11 +57,11 @@ $card_on = $shop_public && $card_cfg['on'] && !shop_acc_current(); // card game 
 				<button type="button" class="mode-btn" data-mode="pickup" aria-pressed="false">Abholung</button>
 			</div>
 			<p class="shop-status" id="shop-status" role="status" aria-live="polite"></p>
-			<?php if ($shop_accepting): ?><button type="button" class="shop-group-btn" id="gb-top" data-gb-new hidden>Gemeinsam bestellen</button><?php endif; ?>
-			<?php if (shop_flag('chat_on')): ?><a class="shop-chat-inline" href="chat.php"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5.500A2.500 2.500 0 0 1 6.500 3h11A2.500 2.500 0 0 1 20 5.500v8a2.500 2.500 0 0 1-2.500 2.500H10l-4.500 4v-4H6.500A2.500 2.500 0 0 1 4 13.500z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg><span>Per Chat bestellen</span></a><?php endif; ?>
+			<?php if ($shop_accepting): ?><button type="button" class="shop-group-btn" id="gb-top" data-gb-new hidden>Gemeinsam<span class="sx"> bestellen</span></button><?php endif; ?>
+			<?php if (shop_flag('chat_on')): ?><a class="shop-chat-inline" href="chat.php"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5.500A2.500 2.500 0 0 1 6.500 3h11A2.500 2.500 0 0 1 20 5.500v8a2.500 2.500 0 0 1-2.500 2.500H10l-4.500 4v-4H6.500A2.500 2.500 0 0 1 4 13.500z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg><span>Per Chat<span class="sx"> bestellen</span></span></a><?php endif; ?>
 			<?php if ($acc_on): ?><button type="button" class="acc-btn" id="acc-btn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8.500" r="3.800" fill="none" stroke="currentColor" stroke-width="1.700"/><path d="M4.500 20c.7-3.700 3.700-5.700 7.500-5.700s6.800 2 7.500 5.700" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/></svg><span id="acc-btn-label">Anmelden</span></button><?php endif; ?>
 			<div class="shop-zone" id="shop-zone">
-				<button type="button" class="shop-zone-toggle" id="shop-zone-toggle" aria-expanded="false" aria-controls="shop-zone-box">Liefert ihr zu mir?</button>
+				<button type="button" class="shop-zone-toggle" id="shop-zone-toggle" aria-expanded="false" aria-controls="shop-zone-box"><span class="sx">Liefert ihr zu mir?</span><span class="sn">Liefergebiet</span></button>
 				<p class="shop-zone-result" id="shop-zone-result" role="status" aria-live="polite"></p>
 				<div class="shop-zone-box" id="shop-zone-box" hidden>
 					<div class="co-grid">
@@ -82,25 +83,6 @@ $card_on = $shop_public && $card_cfg['on'] && !shop_acc_current(); // card game 
 	<?php if ($notice !== ''): ?><p class="shop-notice"><?php echo shop_h($notice); ?></p><?php endif; ?>
 	<?php if (!$shop_accepting): ?><p class="shop-notice">Wir nehmen gerade keine Bestellungen an. Du kannst dich schon in Ruhe umsehen.<?php echo $shop_staff ? ' (Vorschau für Mitarbeiter)' : ''; ?></p><?php endif; ?>
 
-	<?php
-		// Zeus Ride: a small invitation for every guest, in the pixel look of the game. Only while the game is switched on (same condition as the hint on the status page); it opens the game in a new tab,
-		// so the basket stays here. The cross closes it for this visit (sessionStorage, no personal data); a new visit shows it again.
-		$zrc = shop_ride_cfg();
-		if ($zrc['on'] && $zrc['tiers']):
-	?>
-	<aside class="zr-banner" id="zr-banner" aria-label="Zeus Ride">
-		<a class="zr-link" href="ride.php" target="_blank" rel="noopener">
-			<img class="zr-scene" src="zeusride_szene.svg?v=<?php echo @filemtime(__DIR__.'/zeusride_szene.svg'); ?>" alt="" width="104" height="96"/>
-			<span class="zr-body">
-				<img class="zr-title" src="zeusride_titel.svg?v=<?php echo @filemtime(__DIR__.'/zeusride_titel.svg'); ?>" alt="Zeus Ride" width="171" height="27"/>
-				<span class="zr-text">Fahr mit dem Lieferroller durch Hildesheim und sammle Zeus-Münzen. <b>Dafür gibt es Rabatt auf deine nächste Bestellung.</b></span>
-				<span class="zr-go">Jetzt fahren</span>
-			</span>
-		</a>
-		<button type="button" class="zr-x" id="zr-x" aria-label="Banner schließen"><svg viewBox="0 0 7 7" width="14" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h2v1h1v1h1V1h1V0h2v2H6v1H5v1h1v1h1v2H5V6H4V5H3v1H2v1H0V5h1V4h1V3H1V2H0z"/></svg></button>
-	</aside>
-	<script>(function () { var b = document.getElementById('zr-banner'), x = document.getElementById('zr-x'); if (!b || !x) { return; } try { if (sessionStorage.getItem('zr_x') === '1') { b.hidden = true; return; } } catch (e) {} x.addEventListener('click', function () { b.hidden = true; try { sessionStorage.setItem('zr_x', '1'); } catch (e) {} }); })();</script>
-	<?php endif; ?>
 
 	<?php
 		// diet filter: only the marks that at least one dish has (the owner ticks them in the menu editor)
@@ -137,7 +119,7 @@ $card_on = $shop_public && $card_cfg['on'] && !shop_acc_current(); // card game 
 			<?php if (!$menu): ?>
 				<p class="shop-empty">Die Speisekarte ist noch leer.</p>
 			<?php endif; ?>
-			<?php foreach ($menu as $c): ?>
+			<?php foreach ($menu as $ci => $c): ?>
 			<section class="shop-cat" id="cat-<?php echo (int)$c['id']; ?>" aria-labelledby="h-<?php echo (int)$c['id']; ?>">
 				<h2 id="h-<?php echo (int)$c['id']; ?>"<?php echo mb_strlen(trim($c['name'])) > 48 ? ' class="is-long"' : ''; ?>><?php echo shop_h(trim($c['name'])); ?></h2>
 				<?php if (trim($c['description']) !== ''): ?><p class="shop-cat-desc"><?php echo shop_h($c['description']); ?></p><?php endif; ?>
@@ -162,6 +144,27 @@ $card_on = $shop_public && $card_cfg['on'] && !shop_acc_current(); // card game 
 					<?php endforeach; ?>
 				</ul>
 			</section>
+			<?php if ($ci === 0): ?>
+	<?php
+		// Zeus Ride: a small invitation for every guest, in the pixel look of the game. Only while the game is switched on (same condition as the hint on the status page); it opens the game in a new tab,
+		// so the basket stays here. The cross closes it for this visit (sessionStorage, no personal data); a new visit shows it again.
+		$zrc = shop_ride_cfg();
+		if ($zrc['on'] && $zrc['tiers']):
+	?>
+	<aside class="zr-banner" id="zr-banner" aria-label="Zeus Ride">
+		<a class="zr-link" href="ride.php" target="_blank" rel="noopener">
+			<img class="zr-scene" src="zeusride_szene.svg?v=<?php echo @filemtime(__DIR__.'/zeusride_szene.svg'); ?>" alt="" width="104" height="96"/>
+			<span class="zr-body">
+				<img class="zr-title" src="zeusride_titel.svg?v=<?php echo @filemtime(__DIR__.'/zeusride_titel.svg'); ?>" alt="Zeus Ride" width="171" height="27"/>
+				<span class="zr-text">Fahr mit dem Lieferroller durch Hildesheim und sammle Zeus-Münzen. <b>Dafür gibt es Rabatt auf deine nächste Bestellung.</b></span>
+				<span class="zr-go">Jetzt fahren</span>
+			</span>
+		</a>
+		<button type="button" class="zr-x" id="zr-x" aria-label="Banner schließen"><svg viewBox="0 0 7 7" width="14" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h2v1h1v1h1V1h1V0h2v2H6v1H5v1h1v1h1v2H5V6H4V5H3v1H2v1H0V5h1V4h1V3H1V2H0z"/></svg></button>
+	</aside>
+	<script>(function () { var b = document.getElementById('zr-banner'), x = document.getElementById('zr-x'); if (!b || !x) { return; } try { if (sessionStorage.getItem('zr_x') === '1') { b.hidden = true; return; } } catch (e) {} x.addEventListener('click', function () { b.hidden = true; try { sessionStorage.setItem('zr_x', '1'); } catch (e) {} }); })();</script>
+	<?php endif; ?>
+			<?php endif; ?>
 			<?php endforeach; ?>
 			<p class="shop-empty" id="shop-search-empty" hidden>Keine Gerichte gefunden. Versuch es mit einem anderen Begriff.</p>
 			<p class="shop-legal">Alle Preise in Euro inklusive gesetzlicher Umsatzsteuer. Angaben zu Allergenen und Zusatzstoffen findest du bei jedem Gericht, bei Fragen sagen wir dir gern Bescheid.</p>

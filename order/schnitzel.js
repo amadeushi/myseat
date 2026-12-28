@@ -280,8 +280,9 @@
 		}).join('') + '</div>';
 		dlg.innerHTML =
 			'<header class="pz-top"><button type="button" class="pz-back" aria-label="Zurück zur Speisekarte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
-			'<h2 id="pz-title">' + esc(p.title) + '</h2><button type="button" class="pz-reset sn-dice"><img src="zeus-stamp.png" width="20" height="27" alt=""><span>Zeus würfelt</span></button></header>' +
-			'<div class="pz-stage sn-stage"><div class="sn-table" aria-hidden="true"></div><div class="sn-art" role="img" aria-label="Dein Schnitzel von oben"></div><p class="sn-zeus" hidden><strong>Zeus hat gewürfelt.</strong> Gefällt dir die Kombination nicht? Tipp einfach etwas anderes an.</p><p class="pz-sum"></p></div>' +
+			'<h2 id="pz-title">' + esc(p.title) + '</h2></header>' +
+			'<div class="pz-stage sn-stage"><div class="sn-table" aria-hidden="true"></div><div class="sn-art" role="img" aria-label="Dein Schnitzel von oben"></div><p class="sn-zeus" hidden><strong>Zeus hat gewürfelt.</strong> Gefällt dir die Kombination nicht? Tipp einfach etwas anderes an.</p><button type="button" class="pz-dice sn-dice" data-face="5"><span class="pz-die" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="9"/><circle class="pip p1" cx="12" cy="12" r="3.4"/><circle class="pip p2" cx="28" cy="12" r="3.4"/><circle class="pip p3" cx="12" cy="20" r="3.4"/><circle class="pip p4" cx="20" cy="20" r="3.4"/><circle class="pip p5" cx="28" cy="20" r="3.4"/><circle class="pip p6" cx="12" cy="28" r="3.4"/><circle class="pip p7" cx="28" cy="28" r="3.4"/></svg></span><span class="pz-dice-t">Zeus würfelt</span></button></div>' +
+			'<div class="pz-mine"><p class="pz-sum"></p></div>' +
 			'<section class="pz-bench">' + meat + '<div class="pz-tabs" role="tablist" aria-label="Auswahl">' + tabs + '</div><div class="pz-panel" id="pz-panel" role="tabpanel"></div></section>' +
 			'<footer class="pz-foot"><span class="pz-step"><button type="button" class="pz-qty" id="pz-minus" aria-label="Weniger">&minus;</button><span class="pz-qnum" id="pz-qnum">1</span><button type="button" class="pz-qty" id="pz-plus" aria-label="Mehr">+</button></span>' +
 			'<button type="button" class="pz-add" id="pz-add"><span id="pz-add-label"></span><span id="pz-add-price"></span></button></footer><p class="pz-live" role="status" aria-live="polite"></p>';
@@ -320,7 +321,15 @@
 			});
 			var rule = $('[data-rule]');
 			if (rule) { rule.textContent = g.min > 0 && g.max === 1 ? (sum ? 'Gewählt. Tippe eine andere an, um zu wechseln.' : 'Pflicht: bitte eine wählen.') : (g.max > 1 ? 'Beliebig viele, höchstens ' + g.max + '. ' : '') + sum + (g.max > 1 ? ' von ' + g.max : '') + ' gewählt'; rule.classList.toggle('is-missing', tried && sum < g.min); }
-			$('.pz-sum').textContent = summary();
+			var chips = '';
+			gr.forEach(function (x) {
+				var fixed = x.g.max === 1 && x.g.min > 0;   // a required single choice is swapped, not removed
+				x.g.items.forEach(function (it) {
+					if (!sel.opts[it.id]) { return; }
+					chips += fixed ? '<span class="pz-on is-fixed">' + esc(name(it)) + '</span>' : '<button type="button" class="pz-on" data-less="' + it.id + '" aria-label="' + esc(name(it)) + ' entfernen">' + esc(name(it)) + '<i aria-hidden="true">×</i></button>';
+				});
+			});
+			$('.pz-sum').innerHTML = '<b>Dein Schnitzel</b> <span class="pz-inc">' + esc(cur().title) + ', Salatbeilage ist immer dabei</span><span class="pz-ons">' + chips + '</span>';
 			$$('.pz-tab').forEach(function (t, i) { t.classList.toggle('is-missing', tried && p.groups[i].min > 0 && groupSum(p.groups[i]) < p.groups[i].min); });
 			$('#pz-qnum').textContent = sel.qty;
 			var miss = missing().length, add = $('#pz-add');
@@ -363,6 +372,7 @@
 			}
 			if (reduce) { finish(); return; }
 			rolling = true; $('.sn-dice').disabled = true;
+			var face = setInterval(function () { var b = $('.sn-dice'); if (!b || !rolling) { clearInterval(face); return; } b.setAttribute('data-face', 1 + rnd(6)); }, 90);
 			var step = 0;
 			(function tick() { if (step++ < 6) { var t = randomSel(), st = stateOf(t); st.dips = []; paintStage(st); setTimeout(tick, 90); } else { finish(); } })();
 		}
@@ -371,6 +381,7 @@
 			var t = ev.target;
 			if (t.closest('.pz-back')) { dlg.close(); return; }
 			if (t.closest('.sn-dice')) { roll(); return; }
+			var on = t.closest('button.pz-on'); if (on) { pick(+on.dataset.less); return; }
 			var tb = t.closest('.pz-tab'); if (tb) { tab = +tb.dataset.tab; renderPanel(); return; }
 			var ch = t.closest('.pz-chip'); if (ch) { sel.vid = +ch.dataset.v; touched(); return; }
 			var tile = t.closest('.pz-tile'); if (tile) { pick(+tile.dataset.id); return; }

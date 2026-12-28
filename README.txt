@@ -52,6 +52,15 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-29 == mySeat v6.104.0 == amadeushi - http://github.com/amadeushi/myseat
+- Gästeseiten (Bestellseite, Kasse, Status, Bestell-Chat) neu gestaltet: besser lesbare Schrift
+  (Source Sans 3, liegt auf dem eigenen Server), ruhigere Ecken statt Pillen, aufgeräumter Kopf.
+- Statusseite: kürzer und klarer sortiert, mit sichtbarem Knopf für "Fehlt etwas?".
+- Pizza-, Flammkuchen- und Schnitzel-Konfigurator: Zeus-Würfel auf dem Tisch, die eigene Auswahl
+  als gut lesbare Liste mit Entfernen-Kreuz.
+- Behoben: Kundenkonto ragte am Handy aus dem Bildschirm; Titel im Pizza-Konfigurator wurde
+  buchstabenweise umbrochen; ungleiche Knöpfe im Anmeldefenster.
+
 2026-12-28 == mySeat v6.103.0 == amadeushi - http://github.com/amadeushi/myseat
 - Arbeitsbildschirme (Disposition, Küchenmonitor, Fahrerkarte, Tagesbericht): neue, besser lesbare
   Schrift (Atkinson Hyperlegible Next, liegt auf dem eigenen Server), nur noch zwei Eckenradien und

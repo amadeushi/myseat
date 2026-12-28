@@ -150,10 +150,38 @@
 .pz-tile[aria-pressed="true"] .pz-ico-wrap::after { background-color: var(--s); }
 
 /* the dice of Zeus (order/pizza.js): button in the top bar, a short note on the table after a roll */
-.pz-dice { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--gl); border-radius: 999px; background: transparent; color: var(--g2); font-size: 14px; font-weight: 700; cursor: pointer; }
-.pz-dice img { display: block; height: 26px; width: auto; border-radius: 50%; }
-@media (hover: hover) and (pointer: fine) { .pz-dice:hover { border-color: var(--g); background: rgba(201, 162, 89, .1); color: var(--g2); } }
-.pz-dice:disabled { opacity: .75; cursor: progress; }
 .pz-zeus { position: absolute; z-index: 2; top: 8px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); margin: 0; padding: 6px 14px; border-radius: 12px; background: rgba(21, 19, 18, .92); color: var(--cream); font-size: 13px; line-height: 1.35; text-align: center; pointer-events: none; }
 .pz-zeus[hidden] { display: none; }
-@media (max-width: 480px) { .pz-dice span { font-size: 13px; } }
+
+/* the title gets the room, the dice of Zeus sits on the table, the own pizza is a readable list */
+.pz[open]:has(.pz-mine) { grid-template-rows: auto minmax(200px, 36%) auto minmax(0, 1fr) auto; }
+.pz-top h2 { overflow-wrap: break-word; hyphens: auto; }
+.pz-mine { padding: 10px 14px; background: #151312; border-top: 2px solid #c9a259; max-height: 144px; overflow: auto; }
+.pz .pz-mine .pz-sum { display: block; margin: 0; padding: 0; background: none; text-align: left; font-size: 13px; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+.pz-sum b { font-size: 16px; color: #e2c07f; margin-right: 8px; }
+.pz-inc { color: #cfc6b4; }
+.pz-ons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pz .pz-on { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 4px 0 10px; border: 0; border-radius: 8px; background: #fff6df; color: #24160b; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pz-on i { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: rgba(36, 22, 11, .1); font-style: normal; font-size: 17px; line-height: 1; }
+.pz .pz-on.is-fixed { padding: 0 12px; cursor: default; }
+.pz-empty { color: #cfc6b4; font-size: 14px; line-height: 36px; }
+.pz-stage .pz-dice { position: absolute; z-index: 3; right: 8px; bottom: 8px; display: grid; justify-items: center; gap: 4px; min-height: 0; padding: 0; border: 0; background: none; }
+.pz-die { display: block; width: 58px; height: 58px; filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .55)); transform: rotate(-9deg); }
+.pz-die rect { fill: #e2c07f; stroke: #8a6a2c; stroke-width: 1.5; }
+.pz-die .pip { fill: #1a1408; display: none; }
+[data-face="1"] .p4, [data-face="2"] :is(.p1, .p7), [data-face="3"] :is(.p1, .p4, .p7), [data-face="4"] :is(.p1, .p2, .p6, .p7), [data-face="5"] :is(.p1, .p2, .p4, .p6, .p7), [data-face="6"] :is(.p1, .p2, .p3, .p5, .p6, .p7) { display: inline; }
+.pz-dice-t { padding: 3px 9px; border-radius: 6px; background: #151312; color: #fff6df; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.pz-dice:disabled .pz-die { animation: pz-tumble 360ms linear infinite; }
+@keyframes pz-tumble { to { transform: rotate(351deg); } }
+@media (prefers-reduced-motion: reduce) { .pz-dice:disabled .pz-die { animation: none; } }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 620px) {
+	.pz[open]:has(.pz-mine) { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+	.pz .pz-mine { grid-column: 1; grid-row: 3; }
+	.pz .pz-bench { grid-column: 2; grid-row: 2 / 4; }
+	.pz .pz-foot { grid-row: 4; }
+}
+
+/* the same corners as the order page (8px, small marks 6px) instead of pills and circles; also for the schnitzel table, which uses these parts */
+.pz .pz-back, .pz .pz-reset, .pz .pz-hint, .pz .pz-sum, .pz .pz-chip, .pz .pz-tile, .pz .pz-less, .pz .pz-step, .pz .pz-qty, .pz .pz-add, .pz .pz-zeus, .pz .sn-zeus { border-radius: 8px; }
+.pz .pz-tab { border-radius: 8px 8px 0 0; }
+.pz .pz-count, .pz .pz-badge, .pz .pz-tile[aria-pressed="true"] .pz-ico-wrap::after { border-radius: 6px; }

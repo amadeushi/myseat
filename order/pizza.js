@@ -191,10 +191,11 @@
 		}).join('') + '</div>' : '';
 		dlg.innerHTML =
 			'<header class="pz-top"><button type="button" class="pz-back" aria-label="Zurück zur Speisekarte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
-			'<h2 id="pz-title">' + esc(p.title) + '</h2><button type="button" class="pz-dice"><img src="' + (api.zeus || 'zeus-stamp.png') + '" width="20" height="27" alt=""><span>Zeus würfelt</span></button><button type="button" class="pz-reset" hidden>Neu belegen</button></header>' +
+			'<h2 id="pz-title">' + esc(p.title) + '</h2><button type="button" class="pz-reset" hidden>Neu belegen</button></header>' +
 			'<div class="pz-stage"><svg class="pz-wood" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + wood() + '</svg>' +
 			'<svg class="pz-pizza" viewBox="-124 -124 248 248" role="img" aria-label="Deine Pizza von oben"></svg>' +
-			'<div class="pz-dips" aria-hidden="true"></div><p class="pz-zeus" hidden><strong>Zeus hat gewürfelt.</strong> Gefällt dir die Belegung nicht? Tipp einfach etwas anderes an.</p><p class="pz-sum"></p></div>' +
+			'<div class="pz-dips" aria-hidden="true"></div><p class="pz-zeus" hidden><strong>Zeus hat gewürfelt.</strong> Gefällt dir die Belegung nicht? Tipp einfach etwas anderes an.</p><button type="button" class="pz-dice" data-face="5"><span class="pz-die" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="9"/><circle class="pip p1" cx="12" cy="12" r="3.4"/><circle class="pip p2" cx="28" cy="12" r="3.4"/><circle class="pip p3" cx="12" cy="20" r="3.4"/><circle class="pip p4" cx="20" cy="20" r="3.4"/><circle class="pip p5" cx="28" cy="20" r="3.4"/><circle class="pip p6" cx="12" cy="28" r="3.4"/><circle class="pip p7" cx="28" cy="28" r="3.4"/></svg></span><span class="pz-dice-t">Zeus würfelt</span></button></div>' +
+			'<div class="pz-mine"><p class="pz-sum"></p></div>' +
 			'<section class="pz-bench">' + teig + '<div class="pz-tabs" role="tablist" aria-label="Zutaten">' + tabs + '</div><div class="pz-panel" id="pz-panel" role="tabpanel"></div></section>' +
 			'<footer class="pz-foot"><span class="pz-step"><button type="button" class="pz-qty" id="pz-minus" aria-label="Weniger">&minus;</button><span class="pz-qnum" id="pz-qnum">1</span><button type="button" class="pz-qty" id="pz-plus" aria-label="Mehr">+</button></span>' +
 			'<button type="button" class="pz-add" id="pz-add"><span id="pz-add-label"></span><span id="pz-add-price"></span></button></footer><p class="pz-live" role="status" aria-live="polite"></p>';
@@ -318,7 +319,7 @@
 		// are sized from the pizza as drawn, so they grow and shrink with it. On a phone the dips row takes height from the pizza itself, hence two passes.
 		function sizeDips() {
 			var st = $('.pz-stage'); if (!st) { return; }
-			var sr = st.getBoundingClientRect(), sumH = $('.pz-sum').getBoundingClientRect().height;
+			var sr = st.getBoundingClientRect(), sumH = 0;
 			var wide = matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 620px)').matches;
 			// the pizza as it would be drawn without dips: its dough and its board in px
 			var avH = sr.height - sumH - 6, dough = oval ? Math.min(sr.width * .96, 760, avH * 344 / 232) * (2 * DX / 344) : Math.min(sr.width * .92, avH) * (2 * R / 248);
@@ -445,7 +446,9 @@
 			p.groups.forEach(function (gg) { gg.items.forEach(function (it) { var q = sel.opts[it.id]; if (q) { names.push((q > 1 ? q + '× ' : '') + name(it)); } }); });
 			// every pizza comes with its first layer of cheese (Pizzaschmelz on a vegan one): it is not an option, so it is named here
 			var inc = 'Inklusive: ' + baseName();
-			$('.pz-sum').textContent = names.length ? inc + ' · Dazu: ' + names.join(', ') : inc + ' · Tippe unten eine Zutat an, sie landet auf dem Teig.';
+			var chips = '';
+			p.groups.forEach(function (gg) { gg.items.forEach(function (it) { var q = sel.opts[it.id]; if (q) { chips += '<button type="button" class="pz-on" data-less="' + it.id + '" aria-label="' + esc(name(it)) + ' entfernen">' + (q > 1 ? q + '× ' : '') + esc(name(it)) + '<i aria-hidden="true">×</i></button>'; } }); });
+			$('.pz-sum').innerHTML = '<b>' + (oval ? 'Dein Flammkuchen' : 'Deine Pizza') + '</b> <span class="pz-inc">mit ' + esc(baseName()) + '</span><span class="pz-ons">' + (chips || '<span class="pz-empty">Tippe unten eine Zutat an.</span>') + '</span>';
 			$('.pz-reset').hidden = total === 0;
 			$$('.pz-tab').forEach(function (t, i) { t.classList.toggle('is-missing', tried && p.groups[i].min > 0 && groupSum(p.groups[i]) < p.groups[i].min); });
 			$('#pz-qnum').textContent = sel.qty;
@@ -486,7 +489,7 @@
 				say('Zeus hat gewürfelt. ' + $('.pz-sum').textContent);
 			}
 			if (reduce || !ids.length) { ids.forEach(function (id) { sel.opts[id] = 1; }); syncPizza(0); refresh(); finish(); return; }
-			rolling = true; $('.pz-dice').disabled = true;
+			rolling = true; $('.pz-dice').disabled = true; var face = setInterval(function () { var b = $('.pz-dice'); if (!b || !rolling) { clearInterval(face); return; } b.setAttribute('data-face', 1 + rnd(6)); }, 90);
 			var i = 0;
 			(function next() {
 				if (i < ids.length) { var id = ids[i++]; sel.opts[id] = 1; syncPizza(id); refresh(); setTimeout(next, 150); } else { finish(); }
@@ -518,7 +521,7 @@
 				if (wholeGrain() !== was || isVegan() !== wasV) { drawDough(); drawBase(); var pz = $('.pz-pizza'); pz.classList.remove('is-bump'); void pz.getBoundingClientRect(); pz.classList.add('is-bump'); }
 				refresh(); return;
 			}
-			var ls = t.closest('.pz-less'); if (ls) { change(+ls.dataset.less, -1); return; }
+			var ls = t.closest('.pz-less, .pz-on'); if (ls) { change(+ls.dataset.less, -1); return; }
 			var tile = t.closest('.pz-tile');
 			if (tile) { var id = +tile.dataset.id; if (items[id].it.max === 1 && sel.opts[id]) { if (items[id].g.min > 0) { return; } change(id, -1); } else { change(id, 1); } return; }
 			if (t.closest('.pz-reset')) { hideZeus(); Object.keys(sel.opts).forEach(function (k) { delete sel.opts[k]; }); syncPizza(0); refresh(); say('Der Teig ist wieder leer.'); return; }

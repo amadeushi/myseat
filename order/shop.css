@@ -392,7 +392,7 @@
 .st-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 8.2vw, 40px); line-height: 1.12; margin: 8px 0 8px; text-wrap: balance; }   /* 32 px on a phone: "Danke, deine Bestellung / ist eingegangen" in two lines instead of three */
 /* failed/cancelled and delivered used to render through the exact same title styling as every other status -
    the hardest and the happiest moments on this page now get the same Ampel-set accent used elsewhere (.st-warn) */
-.st-zeus-head { display: block; width: 72px; height: 72px; margin: 6px 0 12px; }
+.st-zeus-head { display: block; width: 100%; height: 148px; margin: 6px 0 14px; }
 .st-title.is-danger { color: var(--danger); }
 .st-title.is-success { color: var(--success); }
 .st-lead { color: var(--text-muted); max-width: 52ch; }
@@ -526,13 +526,12 @@
 .co-accwarn-act .cart-go { text-align: center; }
 .co-accwarn-skip { min-height: 44px; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .cart-stamp strong { color: var(--text); }
-/* Zeus in small everyday moments (the thanks for a rating, the empty cart, the head of the status page): the picture is a bust cut at the top and the bottom edge, so a glow along his
-   outline ends in a flat line there. In a round badge with a gold ring and a soft glow the cut is the circle's edge; still, never animated */
-.st-zeus, .cart-zeus, .st-zeus-head { box-sizing: border-box; padding: 6px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 40%, #2b251c 0%, #16130f 100%); box-shadow: 0 0 0 1.5px rgba(226, 192, 127, 0.65), 0 0 16px rgba(226, 192, 127, 0.28); }
-.st-zeus { width: 56px; height: 56px; padding: 5px; }
+/* Zeus in small everyday moments (the thanks for a rating, the empty cart, the head of the status page): the portrait without outline, frame or glow; where he stands large he sits on a
+   fine gold line; still, never animated */
+.cart-zeus, .st-zeus-head { object-fit: contain; object-position: 50% 100%; }
+.cart-zeus, .st-zeus-head { border-bottom: 1px solid rgba(201, 162, 89, 0.55); }
 .st-ratethanks { display: flex; align-items: center; gap: 12px; }
-.st-ratethanks .st-zeus[hidden] { display: none; }
-.cart-zeus { display: block; width: 72px; height: 72px; margin: 4px 0 12px; }
+.cart-zeus { display: block; width: 100%; height: 128px; margin: 0 0 14px; }
 .st-push { margin: 14px 0; padding: 14px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface); }
 .st-push p { margin: 0 0 10px; color: var(--text-muted); font-size: 14px; line-height: 1.5; }
 .st-push .cart-go { width: 100%; }
@@ -799,7 +798,8 @@
 .shop-shell .gb-form .gb-err { color: var(--danger); font-size: 13px; }
 .gb-err:empty { display: none; }
 .gb-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-.gb-actions .gb-btn { min-width: 120px; }
+.gb-actions .gb-btn { flex: 1 1 120px; min-height: 48px; font-size: 15px; }   /* two equal halves, flush with the fields above */
+.gb-actions .gb-btn.ghost { color: var(--gold-strong); border-color: var(--gold); }
 .shop-group-btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: transparent; color: var(--gold-strong); font-size: 14px; font-weight: 600; white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) { .shop-group-btn:hover { border-color: var(--gold); } }
 

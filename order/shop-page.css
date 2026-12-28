@@ -1,0 +1,64 @@
+/* The order page only (index.php, loaded last): calmer header, fewer round shapes, one tidy row per dish. Checkout and the other pages keep shop.css as it is. */
+body.shop-shell { --radius-sm: 6px; --radius-md: 8px; --radius-pill: 8px; --font-body: 'Source Sans 3', 'Raleway', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 16px; }
+
+/* header */
+.shop-shell .shop-top .sn { display: none; }   /* short labels, only below 1024px */
+.shop-shell .shop-top .acc-btn { border-color: transparent; padding: 0 4px; font-size: 15px; }
+.shop-shell .shop-top .mode-btn { font-size: 15px; }
+.shop-shell .shop-top .mode-btn[aria-pressed="true"] { background: var(--text); color: #1a1408; }
+.shop-shell .shop-top .shop-group-btn, .shop-shell .shop-top a.shop-chat-inline, .shop-shell .shop-top a.shop-chat-inline:visited, .shop-shell .shop-top .shop-zone-toggle { padding: 0; border: 0; border-radius: 0; background: none; color: var(--text); font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(201, 162, 89, 0.6); text-underline-offset: 6px; }
+.shop-shell .shop-top a.shop-chat-inline svg { color: var(--gold); }
+
+@media (max-width: 1023.98px) {
+	/* logo and sign-in; then delivery or pickup over the whole width, the status line, and one row of links */
+	.shop-shell .shop-top-in { column-gap: 16px; row-gap: 6px; }
+	.shop-shell .shop-top .shop-logo { order: -3; }
+	.shop-shell .shop-top .acc-btn { order: -2; margin-left: auto; }
+	.shop-shell .shop-top .shop-mode { order: -1; width: 100%; }
+	.shop-shell .shop-top .mode-btn { flex: 1; }
+	.shop-shell .shop-top .shop-status { order: 0; width: 100%; margin: 0; font-size: 14px; }
+	.shop-shell .shop-top a.shop-chat-inline { order: 1; margin-right: auto; }
+	.shop-shell .shop-top .shop-group-btn:not([hidden]) { order: 2; margin-right: auto; }
+	.shop-shell .shop-top .shop-zone { order: 3; flex-wrap: wrap; justify-content: flex-end; }
+	.shop-shell .shop-top .sx { display: none; }
+	.shop-shell .shop-top .sn { display: inline; }
+}
+@media (min-width: 1024px) { .shop-shell .shop-top .shop-group-btn { display: none; } }   /* the cart offers it */
+
+/* search and filter */
+.shop-shell .shop-search-bar input { border-radius: var(--radius-md); }
+.shop-shell .shop-filter-btn { border-color: transparent; background: none; }
+.shop-shell .shop-filter-btn.is-on { border-color: var(--gold); background: rgba(201, 162, 89, 0.16); }
+.shop-shell .shop-filter-btn span { display: inline; }
+.shop-shell .shop-search-bar .shop-search-in:has(.shop-filter-btn) input { padding-right: 150px; }
+.shop-shell .shop-search-clear[hidden] ~ .shop-filter-btn { right: 6px; }
+.shop-shell .shop-search-bar .shop-search-in:has(.shop-search-clear[hidden]) input { padding-right: 104px; }
+
+/* categories: a line under the current one */
+.shop-shell .shop-cats { gap: 20px; border-bottom: 1px solid var(--border-soft); padding-bottom: 0; }
+.shop-shell .shop-cats a { padding: 0 0 4px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; font-size: 15px; }
+.shop-shell .shop-cats a.is-active { color: var(--text); background: none; border-bottom-color: var(--gold); }
+
+/* dishes: name and text, picture beside them, price and button in one row below */
+.shop-shell .shop-item { grid-template-columns: minmax(0, 1fr) auto; }
+.shop-shell .shop-item h3 { font-size: 18px; }
+.shop-shell .shop-item-text p { font-size: 15px; line-height: 1.45; }
+.shop-shell .shop-item-img { grid-column: 2; grid-row: 1; width: 96px; height: 96px; border: 0; }
+.shop-shell .shop-item-buy { grid-column: 1 / -1; grid-row: 2; }
+.shop-shell .shop-price { color: var(--text); font-size: 17px; }
+.shop-shell .shop-add { border-color: var(--gold); }
+.shop-shell #cat-9999 .shop-mark.is-pop { display: none; }   /* everything under "Bestseller" is popular */
+
+/* Zeus Ride sits after the first rubric now */
+.shop-shell .shop-menu .zr-banner { margin: 20px -16px 0; }
+
+@media (min-width: 720px) {
+	.shop-shell .shop-item { grid-template-columns: minmax(0, 1fr) 100px; }
+	.shop-shell .shop-item-img { width: 100px; height: 100px; }
+}
+@media (min-width: 1024px) {
+	.shop-shell:has(.shop-chat-fab) .shop-cart { max-height: calc(100vh - var(--shop-sticky-top, 61px) - var(--shop-search-h, 66px) - 117px); }   /* the cart ends above the floating chat button */
+	.shop-shell .shop-cats { gap: 2px; border-bottom: 0; }
+	.shop-shell .shop-cats a { padding: 0 14px; border-bottom: 0; border-left: 3px solid transparent; }
+	.shop-shell .shop-cats a.is-active { border-left-color: var(--gold); }
+}

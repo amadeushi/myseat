@@ -8,7 +8,7 @@
 
 	function $(s, r) { return (r || document).querySelector(s); }
 	function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-	function fmt(c) { return (c / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }   // 14.997,00 € like on the status page
+	function fmt(c) { return (c / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0€'; }   // 14.997,00 € like on the status page
 	function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 	// a name of a choice: a line may break after a slash ("Schweinefleisch/Hähnchenfleisch"), never in the middle of a word
 	function brk(s) { return esc(s).replace(/\//g, '/&#8203;'); }
@@ -442,7 +442,7 @@
 			if (m) { m.textContent = q ? q + '× im Warenkorb' : ''; m.hidden = !q; }
 		});
 		if (state.group) { renderGroupCart(box, sub, min, below); return; }
-		if (!n) { box.innerHTML = '<p class="cart-empty"><img class="cart-zeus" src="zeus_badge.png" alt="" width="72" height="64"/>Dein Warenkorb ist noch leer.<br/>Such dir etwas Feines aus, wir kochen es frisch für dich.</p>' + groupInvite(); return; }
+		if (!n) { box.innerHTML = '<p class="cart-empty"><img class="cart-zeus" src="zeus_portrait.png" alt="" width="128" height="128"/>Dein Warenkorb ist noch leer.<br/>Such dir etwas Feines aus, wir kochen es frisch für dich.</p>' + groupInvite(); return; }
 		var s0 = state.info ? state.info[state.mode] : null, h = '';
 		if (s0) { h += '<p class="cart-eta">' + (state.mode === 'delivery' ? 'Lieferung' : 'Abholung') + (s0.open ? ' in etwa ' + s0.lead + ' Minuten' : (s0.paused ? ' gerade pausiert' + (s0.paused_until ? ' bis etwa ' + s0.paused_until + ' Uhr' : '') : ' zurzeit nicht möglich' + (s0.next ? ', ' + s0.next : ''))) + '</p>'; }
 		if (min > 0) {

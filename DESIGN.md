@@ -72,6 +72,10 @@ typography:
   work-screen:
     fontFamily: "Atkinson Hyperlegible Next, Raleway, -apple-system, 'Segoe UI', sans-serif"
     fontSize: "18px"
+  # Gäste: Shop-Seite (order/index.php) und Bestellstatus (order/status.php): Überschriften bleiben Cormorant, Fließtext Source Sans 3, Radien 6px und 8px
+  guest-order:
+    fontFamily: "Source Sans 3, Raleway, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    fontSize: "16px"
 rounded:
   sm: "6px"
   md: "10px"

@@ -119,3 +119,7 @@ html.acc-lock { overflow: hidden; }
 .acc-book-def { font-size: 12px; color: var(--gold-strong); }
 .acc-book-acts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
 .acc-book-btn { background: none; border: 0; padding: 0; min-height: 44px; font: inherit; font-size: 14px; color: var(--gold-strong); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+/* narrow phones: the window never gets wider than the screen; the tabs take a second row instead */
+.acc-view { grid-template-columns: minmax(0, 1fr); }
+.acc-view > * { min-width: 0; }
+.acc-tabs { flex-wrap: wrap; }

@@ -43,9 +43,10 @@ $delivery = $order && $order['type'] === 'delivery';
 	<meta name="theme-color" content="#0c0b0a"/>
 	<meta name="robots" content="noindex,nofollow"/>
 	<title>Deine Bestellung &ndash; <?php echo shop_h($brand); ?></title>
-	<link rel="stylesheet" href="../web/fonts/fonts.css"/>
+	<link rel="stylesheet" href="../web/fonts/fonts.css?v=<?php echo @filemtime(__DIR__.'/../web/fonts/fonts.css'); ?>"/>
 	<link rel="stylesheet" href="shop.css?v=<?php echo @filemtime(__DIR__.'/shop.css'); ?>"/>
 	<link rel="stylesheet" href="stempel.css?v=<?php echo @filemtime(__DIR__.'/stempel.css'); ?>"/>
+	<link rel="stylesheet" href="status.css?v=<?php echo @filemtime(__DIR__.'/status.css'); ?>"/>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -78,7 +79,8 @@ $delivery = $order && $order['type'] === 'delivery';
 		$cur = isset($rank[$st]) ? $rank[$st] : 0;
 		$items = shop_order_items((int)$order['id']);
 	?>
-		<?php if (!in_array($st, array('failed', 'cancelled'), true)): ?><img class="st-zeus-head" src="zeus_badge.png" alt="" width="72" height="64"/><?php endif; ?>
+		<?php if (!in_array($st, array('failed', 'cancelled'), true)): ?><img class="st-zeus-head" src="zeus_portrait.png" alt="" width="148" height="148"/><?php endif; ?>
+		<p class="st-nr">Bestellung <?php echo shop_h($order['number']); ?><?php echo $st === 'done' ? ($delivery ? ' &middot; geliefert' : ' &middot; abgeholt') : ''; ?></p>
 		<h1 class="st-title<?php echo in_array($st, array('failed', 'cancelled'), true) ? ' is-danger' : ($st === 'done' ? ' is-success' : ''); ?>"><?php echo shop_h($titles[$st]); ?></h1>
 		<p class="st-lead">
 			<?php if ($st === 'pending'): ?>Deine Bestellung geht erst an die Küche, wenn die Zahlung angekommen ist.
@@ -96,7 +98,7 @@ $delivery = $order && $order['type'] === 'delivery';
 				'delivering' => 'Gleich klingelt es bei dir.',
 			);
 		?>
-		<?php if (isset($sub[$st])): ?><p class="st-sub"><?php echo shop_h($sub[$st]); ?></p><?php endif; ?>
+		<?php if ($st === 'new'): ?><p class="st-sub"><?php echo shop_h($sub[$st]); ?></p><?php endif; ?>
 		<?php if ($delivery && $st === 'delivering' && !empty($order['driver_here_at'])): $hd = shop_issue_driver($order); ?>
 		<div class="st-box st-driverhere" id="st-driverhere" role="alert">
 			<h2>Dein Fahrer ist da</h2>
@@ -113,13 +115,39 @@ $delivery = $order && $order['type'] === 'delivery';
 		</div>
 		<p class="st-late" id="st-late"<?php echo $view['late'] ? '' : ' hidden'; ?>>Es dauert etwas länger als geplant, danke für deine Geduld. Wir sind dran<?php echo $tel !== '' ? '. Bei Fragen erreichst du uns unter '.$tel : ''; ?>.</p>
 		<?php endif; ?>
-		<span class="st-num">Bestellung <?php echo shop_h($order['number']); ?></span>
 
 		<?php
 			// "Falsch bestellt?": as long as the kitchen has not begun, the guest can turn a pickup into a delivery or the other way round (once; not for an order paid online or in a tour)
 			$canSwitch = in_array($st, array('new', 'accepted'), true) && $order['source'] === 'shop' && $order['payment_method'] !== 'mollie' && empty($order['tour'])
 				&& !fb_row("SELECT id FROM ".fb_t('tp_shop_order_log')." WHERE order_id = ? AND event = 'mode_switch' LIMIT 1", 'i', array((int)$order['id']));
 		?>
+		<?php if ($st === 'pending' && $paidOnline): ?>
+			<div class="st-pay">Die Zahlung ist noch offen. <a href="#" id="st-repay">Jetzt online bezahlen</a><span id="st-repay-msg" class="st-warn" role="alert"></span>
+				<?php if ($order['payment_method'] === 'mollie' && $order['payment_status'] !== 'paid' && (shop_flag('allow_cash') || shop_flag('allow_card_door'))): ?>
+				<span class="st-pay-alt">Lieber vor Ort zahlen?
+					<?php if (shop_flag('allow_cash')): ?><button type="button" class="st-pay-sw" data-pay="cash"><?php echo $delivery ? 'Bar bei Lieferung' : 'Bar bei Abholung'; ?></button><?php endif; ?>
+					<?php if (shop_flag('allow_card_door')): ?><button type="button" class="st-pay-sw" data-pay="card_door"><?php echo $delivery ? 'Karte bei Lieferung' : 'Karte bei Abholung'; ?></button><?php endif; ?>
+				</span>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
+
+		<?php if (!in_array($st, array('cancelled', 'failed', 'pending', 'done'), true)): ?>
+		<ol class="st-steps" aria-label="Stand deiner Bestellung">
+			<?php foreach ($steps as $key => $label):
+				$r = $stepRank[$key]; $cls = ($cur > $r || $st === 'done') ? 'is-done' : ($cur === $r ? 'is-now' : ''); ?>
+			<li class="st-step <?php echo $cls; ?>"><span><?php echo shop_h($label); ?></span></li>
+			<?php endforeach; ?>
+		</ol>
+		<?php
+			$nowKey = isset($steps[$st]) ? $st : 'new'; $keys = array_keys($steps);
+			$next = array_slice($steps, array_search($nowKey, $keys, true) + 1, 2);
+			$next = array_map(function ($l) { return mb_strtolower(mb_substr($l, 0, 1)).mb_substr($l, 1); }, $next);
+		?>
+		<p class="st-now"><strong><?php echo shop_h($steps[$nowKey]); ?>.</strong><?php echo $next ? ' Danach: '.shop_h(implode(' und ', $next)).'.' : ''; ?></p>
+		<?php endif; ?>
+
+		<?php if ($st !== 'cancelled' && $st !== 'failed' && $st !== 'done'): ?><p class="st-hint">Diese Seite aktualisiert sich von selbst. Du kannst sie offen lassen oder den Link speichern.</p><?php endif; ?>
 		<?php if ($canSwitch): ?>
 			<div class="st-switch" id="st-switch" data-to="<?php echo $delivery ? 'pickup' : 'delivery'; ?>">
 				<p class="st-switch-q"><strong>Falsch bestellt?</strong> <?php echo $delivery ? 'Du möchtest lieber selbst abholen?' : 'Du möchtest es doch geliefert bekommen?'; ?></p>
@@ -138,27 +166,6 @@ $delivery = $order && $order['type'] === 'delivery';
 				<span class="st-warn" id="st-sw-msg" role="alert"></span>
 			</div>
 		<?php endif; ?>
-		<?php if ($st === 'pending' && $paidOnline): ?>
-			<div class="st-pay">Die Zahlung ist noch offen. <a href="#" id="st-repay">Jetzt online bezahlen</a><span id="st-repay-msg" class="st-warn" role="alert"></span>
-				<?php if ($order['payment_method'] === 'mollie' && $order['payment_status'] !== 'paid' && (shop_flag('allow_cash') || shop_flag('allow_card_door'))): ?>
-				<span class="st-pay-alt">Lieber vor Ort zahlen?
-					<?php if (shop_flag('allow_cash')): ?><button type="button" class="st-pay-sw" data-pay="cash"><?php echo $delivery ? 'Bar bei Lieferung' : 'Bar bei Abholung'; ?></button><?php endif; ?>
-					<?php if (shop_flag('allow_card_door')): ?><button type="button" class="st-pay-sw" data-pay="card_door"><?php echo $delivery ? 'Karte bei Lieferung' : 'Karte bei Abholung'; ?></button><?php endif; ?>
-				</span>
-				<?php endif; ?>
-			</div>
-		<?php endif; ?>
-
-		<?php if ($st !== 'cancelled' && $st !== 'failed' && $st !== 'pending'): ?>
-		<ol class="st-steps" aria-label="Stand deiner Bestellung">
-			<?php foreach ($steps as $key => $label):
-				$r = $stepRank[$key]; $cls = ($cur > $r || $st === 'done') ? 'is-done' : ($cur === $r ? 'is-now' : ''); ?>
-			<li class="st-step <?php echo $cls; ?>"><span><?php echo shop_h($label); ?></span></li>
-			<?php endforeach; ?>
-		</ol>
-		<?php endif; ?>
-
-		<?php if ($st !== 'cancelled' && $st !== 'failed' && $st !== 'done'): ?><p class="st-hint">Diese Seite aktualisiert sich von selbst. Du kannst sie offen lassen oder den Link speichern.</p><?php endif; ?>
 		<?php if (in_array($st, array('new', 'accepted', 'preparing', 'ready', 'delivering'), true) && shop_flag('push_on')): ?>
 		<div class="st-push" id="st-push" data-order="<?php echo shop_h($token); ?>" hidden>
 			<p>Du musst die Seite nicht offen lassen: Wir melden uns auf diesem Gerät, wenn sich etwas tut.</p>
@@ -167,13 +174,6 @@ $delivery = $order && $order['type'] === 'delivery';
 		</div>
 		<script src="push.js?v=<?php echo @filemtime(__DIR__.'/push.js'); ?>"></script>
 		<?php endif; ?>
-		<?php if ($st === 'done' && $delivery):
-			// "Alles dabei?": after the delivery, for a while: call the driver, or report what is missing (web/classes/shop_issue.class.php, order/issue.js); the box is drawn by the script from this state
-			$issueState = shop_issue_public($order, $phone);
-			if (!empty($issueState['show'])): ?>
-		<div class="st-box st-issue" id="st-issue" data-order="<?php echo shop_h($token); ?>" data-state="<?php echo shop_h(json_encode($issueState, JSON_UNESCAPED_UNICODE)); ?>"><noscript><h2>Alles dabei?</h2><p>Wenn etwas fehlt, ruf uns bitte an<?php echo $tel !== '' ? ': '.$tel : ''; ?>.</p></noscript></div>
-		<script src="issue.js?v=<?php echo @filemtime(__DIR__.'/issue.js'); ?>"></script>
-		<?php endif; endif; ?>
 		<?php if ($st === 'done' && $delivery):
 			// one tap on the stars for the delivery (the driver, when he is known by name): saved at once, asked once
 			$drvName = ''; if (!empty($order['driver_id'])) { $dm = shop_drivers_name_map(); $drvName = isset($dm[(int)$order['driver_id']]) ? trim((string)strtok(trim((string)$dm[(int)$order['driver_id']]), ' ')) : ''; }
@@ -184,9 +184,16 @@ $delivery = $order && $order['type'] === 'delivery';
 			<div class="st-stars" role="group" aria-label="Bewertung von 1 bis 5 Sternen">
 				<?php for ($i = 1; $i <= 5; $i++): ?><button type="button" class="st-star<?php echo $i <= $rated ? ' is-on' : ''; ?>" data-rate="<?php echo $i; ?>" aria-label="<?php echo $i; ?> von 5 Sternen"<?php echo $rated ? ' disabled' : ''; ?>><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" stroke-linejoin="round"/></svg></button><?php endfor; ?>
 			</div>
-			<div class="st-ratethanks"><img class="st-zeus" id="st-zeus" src="zeus_badge.png" alt="" width="56" height="48"<?php echo $rated ? '' : ' hidden'; ?>/><p class="st-ratemsg" id="st-ratemsg" role="status" aria-live="polite"><?php echo $rated ? 'Danke dir! Zeus freut sich.' : ''; ?></p></div>
+			<div class="st-ratethanks"><p class="st-ratemsg" id="st-ratemsg" role="status" aria-live="polite"><?php echo $rated ? 'Danke dir! Zeus freut sich.' : ''; ?></p></div>
 		</div>
 		<?php endif; ?>
+		<?php if ($st === 'done' && $delivery):
+			// "Alles dabei?": after the delivery, for a while: call the driver, or report what is missing (web/classes/shop_issue.class.php, order/issue.js); the box is drawn by the script from this state
+			$issueState = shop_issue_public($order, $phone);
+			if (!empty($issueState['show'])): ?>
+		<div class="st-box st-issue" id="st-issue" data-order="<?php echo shop_h($token); ?>" data-state="<?php echo shop_h(json_encode($issueState, JSON_UNESCAPED_UNICODE)); ?>"><noscript><h2>Alles dabei?</h2><p>Wenn etwas fehlt, ruf uns bitte an<?php echo $tel !== '' ? ': '.$tel : ''; ?>.</p></noscript></div>
+		<script src="issue.js?v=<?php echo @filemtime(__DIR__.'/issue.js'); ?>"></script>
+		<?php endif; endif; ?>
 		<?php if ($st === 'done'): ?><p class="st-again"><a class="cart-go" href="./">Noch einmal bestellen</a></p><?php endif; ?>
 
 		<?php
@@ -237,17 +244,6 @@ $delivery = $order && $order['type'] === 'delivery';
 		</script>
 		<?php endif; ?>
 
-		<?php
-			// Zeus Ride while the guest waits (the phone is in the hand anyway): a small hint to the game, in a new tab so the status page and the live map stay open. Only while the game is on and the order is on its way
-			$zrc = shop_ride_cfg();
-			if ($zrc['on'] && $zrc['tiers'] && in_array($st, array('new', 'accepted', 'preparing', 'ready', 'delivering'), true)):
-		?>
-		<div class="st-box st-direct st-ride">
-			<h2>Während du wartest</h2>
-			<p>Zeus Ride: Fahr mit dem Lieferroller durch Hildesheim und sammle Zeus-Münzen. Dafür gibt es Rabatt auf deine nächste Bestellung.</p>
-			<p><a class="cart-go" href="ride.php" target="_blank" rel="noopener">Zeus Ride fahren</a></p>
-		</div>
-		<?php endif; ?>
 
 		<?php
 			// stamp card: what this order brings (or brought) the guest; the stamp lands once, when the finished order is seen first
@@ -367,6 +363,13 @@ $delivery = $order && $order['type'] === 'delivery';
 			<?php endif; ?>
 			<?php if ($tel !== ''): ?><p class="cart-opts" style="margin-top:10px">Fragen zur Bestellung? <?php echo $tel; ?></p><?php endif; ?>
 		</div>
+		<?php
+			// Zeus Ride while the guest waits (the phone is in the hand anyway): a small hint to the game, in a new tab so the status page and the live map stay open. Only while the game is on and the order is on its way
+			$zrc = shop_ride_cfg();
+			if ($zrc['on'] && $zrc['tiers'] && in_array($st, array('new', 'accepted', 'preparing', 'ready', 'delivering'), true)):
+		?>
+		<a class="st-ride-row" href="ride.php" target="_blank" rel="noopener">Beim Warten: Zeus Ride spielen und Rabatt sammeln</a>
+		<?php endif; ?>
 		<?php include __DIR__.'/../api/legal_footer.php'; ?>
 		<script>
 		(function () {
@@ -404,7 +407,7 @@ $delivery = $order && $order['type'] === 'delivery';
 					s.addEventListener('click', function () {
 						var n = +s.dataset.rate; stars.forEach(function (x) { x.disabled = true; }); paint(n);
 						post('rate_driver', { rating: n }).then(function (r) {
-							document.getElementById('st-ratemsg').textContent = r.ok ? 'Danke dir! Zeus freut sich.' : (r.error || 'Das hat nicht geklappt.'); document.getElementById('st-zeus').hidden = !r.ok;
+							document.getElementById('st-ratemsg').textContent = r.ok ? 'Danke dir! Zeus freut sich.' : (r.error || 'Das hat nicht geklappt.');
 							if (!r.ok) { stars.forEach(function (x) { x.disabled = false; }); paint(0); }
 						}).catch(function () { document.getElementById('st-ratemsg').textContent = 'Keine Verbindung. Bitte versuche es noch einmal.'; stars.forEach(function (x) { x.disabled = false; }); paint(0); });
 					});
