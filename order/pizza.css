@@ -185,3 +185,15 @@
 .pz .pz-back, .pz .pz-reset, .pz .pz-hint, .pz .pz-sum, .pz .pz-chip, .pz .pz-tile, .pz .pz-less, .pz .pz-step, .pz .pz-qty, .pz .pz-add, .pz .pz-zeus, .pz .sn-zeus { border-radius: 8px; }
 .pz .pz-tab { border-radius: 8px 8px 0 0; }
 .pz .pz-count, .pz .pz-badge, .pz .pz-tile[aria-pressed="true"] .pz-ico-wrap::after { border-radius: 6px; }
+
+/* the own selection stays compact: small chips, and only whole rows are visible (more scroll inside the list) */
+.pz .pz-mine { max-height: none; overflow: visible; padding: 8px 10px 10px; }
+.pz-ons { gap: 4px; margin-top: 6px; max-height: 140px; overflow-y: auto; overscroll-behavior: contain; }
+.pz .pz-on { min-height: 32px; gap: 4px; padding: 0 3px 0 8px; font-size: 13.5px; }
+.pz .pz-on.is-fixed { padding: 0 8px; }
+.pz .pz-on i { width: 20px; height: 20px; font-size: 16px; }
+.pz-empty { line-height: 32px; }
+@media (max-width: 899px) and (max-height: 740px) {
+	.pz[open]:has(.pz-mine) { grid-template-rows: auto minmax(170px, 30%) auto minmax(0, 1fr) auto; }
+	.pz-ons { max-height: 68px; }
+}

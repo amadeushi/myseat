@@ -52,6 +52,10 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-29 == mySeat v6.104.1 == amadeushi - http://github.com/amadeushi/myseat
+- Konfiguratoren: die Liste der gewählten Zutaten ist kompakter, am Handy wird keine mehr
+  angeschnitten.
+
 2026-12-29 == mySeat v6.104.0 == amadeushi - http://github.com/amadeushi/myseat
 - Gästeseiten (Bestellseite, Kasse, Status, Bestell-Chat) neu gestaltet: besser lesbare Schrift
   (Source Sans 3, liegt auf dem eigenen Server), ruhigere Ecken statt Pillen, aufgeräumter Kopf.
