@@ -29,7 +29,7 @@ $brand = !empty($settings['brandName']) ? $settings['brandName'] : 'Amadeus';
 	<meta name="color-scheme" content="dark"/>
 	<meta name="robots" content="noindex,nofollow"/>
 	<title>Fahrerkarte &ndash; <?php echo htmlspecialchars($brand); ?></title>
-	<link rel="stylesheet" href="fonts/fonts.css"/>
+	<link rel="stylesheet" href="fonts/fonts.css?v=<?php echo @filemtime(__DIR__.'/fonts/fonts.css'); ?>"/>
 	<link rel="stylesheet" href="css/kitchen.css?v=<?php echo @filemtime(__DIR__.'/css/kitchen.css'); ?>"/>
 	<link rel="stylesheet" href="css/fahrerkarte.css?v=<?php echo @filemtime(__DIR__.'/css/fahrerkarte.css'); ?>"/>
 	<link rel="stylesheet" href="js/leaflet/leaflet.css"/>

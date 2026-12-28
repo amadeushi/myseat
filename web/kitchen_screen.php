@@ -32,7 +32,7 @@ $logoCss = preg_match('#^https?://[^\s\'"()\\\\]+$#', $logo) ? ' style="--ks-log
 	<meta name="color-scheme" content="dark"/>
 	<meta name="robots" content="noindex,nofollow"/>
 	<title>Küchenbildschirm &ndash; <?php echo htmlspecialchars($brand); ?></title>
-	<link rel="stylesheet" href="fonts/fonts.css"/>
+	<link rel="stylesheet" href="fonts/fonts.css?v=<?php echo @filemtime(__DIR__.'/fonts/fonts.css'); ?>"/>
 	<link rel="stylesheet" href="css/kitchen.css?v=<?php echo @filemtime(__DIR__.'/css/kitchen.css'); ?>"/>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>

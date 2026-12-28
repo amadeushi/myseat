@@ -2,7 +2,8 @@
 .kitchen {
 	--bg: #0c0b0a; --surface: #161412; --surface-2: #1f1c19; --border: rgba(245, 240, 230, 0.12);
 	--gold: #c9a259; --gold-strong: #e2c07f; --text: #f6f1e6; --muted: #b3a998; --danger: #e2867c; --success: #8fbf7a; --amber: #e8b04a;
-	margin: 0; background: var(--bg); color: var(--text); font-family: 'Raleway', -apple-system, 'Segoe UI', sans-serif; font-size: 18px; line-height: 1.35;
+	--r: 6px; --r-s: 3px; /* two radii only: cards and controls, labels */
+	margin: 0; background: var(--bg); color: var(--text); font-family: 'Atkinson Hyperlegible Next', 'Raleway', -apple-system, 'Segoe UI', sans-serif; font-size: 18px; line-height: 1.35;
 	height: 100vh; display: flex; flex-direction: column; overflow: hidden;
 }
 .kitchen *, .kitchen *::before, .kitchen *::after { box-sizing: border-box; text-shadow: none; }
@@ -11,29 +12,26 @@
 .kitchen :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 .k-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 18px; border-bottom: 1px solid var(--border); flex: none; }
-.k-top h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: 34px; }
+.k-top h1 { font-weight: 700; font-size: 28px; }
 .k-counts { display: flex; gap: 10px; flex: 1; flex-wrap: wrap; min-width: 400px; }
-.k-count { padding: 4px 14px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 16px; font-weight: 600; }
+.k-count { padding: 4px 14px; border-radius: var(--r-s); background: var(--surface-2); color: var(--muted); font-size: 16px; font-weight: 600; }
 .k-count b { color: var(--text); font-size: 20px; }
 .k-clock { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.k-btn { min-height: 48px; padding: 0 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; }
+.k-btn { min-height: 48px; padding: 0 20px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; }
 .k-btn:hover { border-color: var(--gold); }
 .k-btn.k-sq { width: 48px; padding: 0; justify-content: center; position: relative; }
 /* hint on hover (mouse only; a title attribute is slow and not shown on every kiosk browser) */
 @media (hover: hover) {
-	.k-btn[data-tip]:hover::after, .k-btn[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; z-index: 30; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--gold); color: var(--text); font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+	.k-btn[data-tip]:hover::after, .k-btn[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; z-index: 30; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--gold); color: var(--text); font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
 }
 .k-btn.is-wait { color: var(--amber); border-color: var(--amber); }
 .k-btn[aria-pressed="true"] { background: var(--gold); color: #1a1408; border-color: var(--gold); }
 .k-offline { background: var(--danger); color: #1c0c09; font-weight: 700; text-align: center; padding: 8px; flex: none; }
 
 .k-board { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 12px; }
-.k-col { min-height: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.k-col { min-height: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
 .k-col h2 { font-size: 22px; font-weight: 700; padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex: none; }
-.k-n { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 999px; background: var(--surface-2); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
-.k-col[data-col="new"] h2 { color: var(--amber); }
-.k-col[data-col="work"] h2 { color: var(--gold-strong); }
-.k-col[data-col="ready"] h2 { color: var(--success); }
+.k-n { min-width: 34px; height: 34px; padding: 0 8px; border-radius: var(--r-s); background: var(--surface-2); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
 .k-list { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 .k-empty { color: var(--success); text-align: center; padding: 28px 8px; font-size: 22px; font-weight: 700; }
 /* pinned below the scrollable .k-list, outside it - a silently overflowing column (a busy Friday queuing
@@ -41,7 +39,7 @@
 .k-overflow { flex: none; text-align: center; padding: 8px; font-size: 15px; font-weight: 700; color: var(--amber); background: var(--surface); border-top: 1px solid var(--border); }
 .k-overflow[hidden] { display: none; }
 
-.k-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.k-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; }
 /* "late" (still waiting) and "failed" (actually broken) used to share the same --danger ring, making two very
    different situations look identical at a glance - danger now stays reserved for real failures; a late order
    escalates through amber plus the "VERSPÄTET" text label added in disposition.js, not color alone */
@@ -50,7 +48,7 @@
 .k-card.is-failed { border-color: var(--danger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 25%, transparent); }
 .k-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .k-no { font-size: 36px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.k-type { font-size: 15px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 10px; border-radius: 8px; background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold-strong); }
+.k-type { font-size: 15px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 10px; border-radius: var(--r-s); background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold-strong); }
 .k-type.pickup { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
 .k-due { margin-left: auto; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .k-due small { font-size: 14px; font-weight: 600; color: var(--muted); display: block; text-align: right; }
@@ -59,14 +57,14 @@
 .k-items { margin-top: 10px; border-top: 1px solid var(--border); }
 .k-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 22px; font-weight: 700; }
 .k-item:last-child { border-bottom: 0; }
-.k-item .k-qty { display: inline-block; min-width: 40px; color: var(--gold-strong); }
+.k-item .k-qty { display: inline-block; min-width: 40px; color: var(--text); }
 .k-item .k-var { font-weight: 600; color: var(--muted); font-size: 18px; }
 .k-item .k-opts { font-size: 18px; font-weight: 500; color: var(--text); margin-left: 40px; line-height: 1.4; }
-.k-item .k-inote { display: block; margin: 4px 0 0 40px; padding: 4px 10px; border-radius: 8px; background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); font-size: 18px; font-weight: 700; }
-.k-onote { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); font-size: 18px; font-weight: 700; }
+.k-item .k-inote { display: block; margin: 4px 0 0 40px; padding: 4px 10px; border-radius: var(--r); background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); font-size: 18px; font-weight: 700; }
+.k-onote { margin-top: 8px; padding: 8px 12px; border-radius: var(--r); background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); font-size: 18px; font-weight: 700; }
 .k-onote.k-fail-reason { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
 .k-pay { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 16px; }
-.k-badge { padding: 3px 10px; border-radius: 8px; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+.k-badge { padding: 3px 10px; border-radius: var(--r-s); font-weight: 800; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
 .k-badge.paid { color: var(--success); border-color: color-mix(in srgb, var(--success) 50%, transparent); }
 .k-badge.cash { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 50%, transparent); }
 .k-badge.lief { background: #ff8000; color: #231000; border-color: #ff8000; }
@@ -77,7 +75,7 @@
 .ks-card.is-here, .k-card.is-here, .k-row.is-here { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent); }
 .k-addr { margin-top: 6px; font-size: 16px; color: var(--muted); }
 .k-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.k-go { min-height: 56px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--gold); color: #1a1408; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; flex: 1; min-width: 120px; }
+.k-go { min-height: 56px; padding: 0 22px; border: 0; border-radius: var(--r); background: var(--gold); color: #1a1408; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; flex: 1; min-width: 120px; }
 .k-go:hover { background: var(--gold-strong); }
 .k-go.eta { flex: 1 1 70px; min-width: 0; padding: 0 6px; white-space: nowrap; }
 .k-go.eta.rec { flex: 1.5 1 96px; line-height: 1.1; }
@@ -96,13 +94,13 @@
 /* sound panel (both monitors) */
 .k-tools { display: flex; }
 .ms-wrap { position: relative; }
-.ms-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 310px; z-index: 60; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); display: grid; gap: 12px; }
+.ms-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 310px; z-index: 60; padding: 14px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-2); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); display: grid; gap: 12px; }
 .ms-panel[hidden] { display: none; }
 .ms-row { display: grid; gap: 6px; font-size: 15px; color: var(--muted); font-weight: 600; }
 .ms-row b { color: var(--text); }
 .ms-check { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 17px; }
 .ms-check input { width: 22px; height: 22px; accent-color: var(--gold); }
-.ms-row select { min-height: 46px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; padding: 0 10px; }
+.ms-row select { min-height: 46px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); color: var(--text); font: inherit; font-size: 17px; padding: 0 10px; }
 .ms-row input[type=range] { width: 100%; height: 34px; accent-color: var(--gold); }
 .k-warn b { color: var(--amber); }
 
@@ -111,7 +109,7 @@
 /* the message sits low, under the dimmed logo of the restaurant (centered behind the board) instead of over it */
 .ks-empty { grid-column: 1 / -1; align-self: end; padding-bottom: 7vh; text-align: center; font-size: 44px; font-weight: 700; color: var(--muted); }
 .ks-empty span { font-size: 28px; font-weight: 500; }
-.ks-card { min-height: 0; display: flex; flex-direction: column; background: var(--surface); border: 3px solid color-mix(in srgb, var(--text) 42%, transparent); border-radius: 14px; padding: 12px 16px 10px; }
+.ks-card { min-height: 0; display: flex; flex-direction: column; background: var(--surface); border: 3px solid color-mix(in srgb, var(--text) 42%, transparent); border-radius: var(--r); padding: 12px 16px 10px; }
 .ks-card.is-fresh { border-color: var(--amber); animation: ks-pulse 1.4s ease-in-out infinite; }
 /* an order sitting in the kitchen too long used to look identical to one accepted seconds ago - escalates
    through amber plus the "VERSPÄTET" text in kitchen_screen.js, same non-color-only pattern as disposition.php */
@@ -129,9 +127,9 @@
 .ks-card { container-type: inline-size; }
 /* the time block, the same on every card (deliveries and pickups): "Raus bis" / "Abholung um" big, the minutes left beside its label, above it the tag "Sofort" or "Verspätet" and, for a delivery,
    the time at the guest as a small line. Amber when the time is close, red with a minus sign once it has passed. Everything stays on one line each, so the block has the same height on every card. */
-.ks-out { margin: 8px 0 6px; padding: 4px 12px 2px; border-radius: 10px; border: 2px solid var(--border); background: rgba(255, 255, 255, 0.03); }
+.ks-out { margin: 8px 0 6px; padding: 4px 12px 2px; border-radius: var(--r); border: 2px solid var(--border); background: rgba(255, 255, 255, 0.03); }
 .ks-t0 { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
-.ks-tag { padding: 1px 10px; border-radius: 6px; background: var(--amber); color: #1c1305; font-size: 18px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.4; }
+.ks-tag { padding: 1px 10px; border-radius: var(--r-s); background: var(--amber); color: #1c1305; font-size: 18px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.4; }
 .ks-tag.is-late { background: var(--danger); color: #1c0c09; }
 .ks-tg { margin-left: auto; font-size: 19px; font-weight: 700; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ks-t1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 2px; }
@@ -146,28 +144,28 @@
 .ks-out.is-asap b { color: var(--amber); text-transform: uppercase; letter-spacing: 0.02em; font-size: clamp(30px, 15.5cqi, 54px); height: 64px; line-height: 64px; padding: 0; white-space: nowrap; }
 .ks-out.is-asap .ks-tl { font-size: 19px; letter-spacing: 0; text-transform: none; font-weight: 700; }
 .ks-out.is-asap small { font-size: 19px; }
-.ks-sauces { margin: 8px 0 4px; border: 3px solid var(--text); border-radius: 10px; }
+.ks-sauces { margin: 8px 0 4px; border: 3px solid var(--text); border-radius: var(--r); }
 .ks-sauces b { display: block; padding: 2px 10px 0; font-size: 28px; font-weight: 800; text-transform: uppercase; }
 .ks-sauces ul { margin: 0; padding: 3px 10px 5px; list-style: none; font-size: clamp(26px, 8.4cqi, 32px); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
 .ks-sauces span { color: var(--gold-strong); }
 .ks-items { flex: 1; min-height: 70px; overflow-y: auto; }
 .ks-item { padding: 10px 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: auto 1fr; column-gap: 12px; }
 .ks-item:last-child { border-bottom: 0; }
-.ks-qty { grid-row: 1; font-size: 40px; font-weight: 800; color: var(--gold-strong); line-height: 1.1; }
-.ks-qty.is-multi { align-self: start; padding: 0 8px; border-radius: 8px; background: var(--gold); color: #1a1408; }
+.ks-qty { grid-row: 1; font-size: 40px; font-weight: 800; color: var(--text); line-height: 1.1; }
+.ks-qty.is-multi { align-self: start; padding: 0 8px; border-radius: var(--r); background: var(--gold); color: #1a1408; }
 .ks-chips .k-type { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; font-size: 21px; letter-spacing: 0; }
 .ks-title { font-size: clamp(28px, 9.2cqi, 36px); font-weight: 800; line-height: 1.15; min-width: 0; overflow-wrap: anywhere; }
 .ks-var, .ks-opt, .ks-note, .ks-item > .ks-mark { grid-column: 2; }
-.ks-mark { justify-self: start; display: inline-block; margin: 4px 0 2px; padding: 2px 12px; border-radius: 6px; background: var(--text); color: var(--surface); font-size: clamp(30px, 10cqi, 40px); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.ks-mark { justify-self: start; display: inline-block; margin: 4px 0 2px; padding: 2px 12px; border-radius: var(--r-s); background: var(--text); color: var(--surface); font-size: clamp(30px, 10cqi, 40px); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 .ks-var { font-size: clamp(26px, 8.4cqi, 32px); font-weight: 700; }
 .ks-opt { font-size: clamp(26px, 8.4cqi, 32px); font-weight: 700; line-height: 1.25; margin-top: 2px; min-width: 0; overflow-wrap: anywhere; }
-.ks-note, .ks-onote { margin-top: 6px; padding: 6px 12px; border-radius: 10px; background: var(--amber); color: #1c1305; font-size: clamp(26px, 8.4cqi, 32px); font-weight: 800; line-height: 1.25; }
+.ks-note, .ks-onote { margin-top: 6px; padding: 6px 12px; border-radius: var(--r); background: var(--amber); color: #1c1305; font-size: clamp(26px, 8.4cqi, 32px); font-weight: 800; line-height: 1.25; }
 .ks-onote { margin-top: 10px; }
 .ks-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin: 10px 0 4px; }
 /* the lower 1.5 cm of the screen stay free: kitchen monitors often sit in a frame or a bezel that hides them */
 body.ks { box-sizing: border-box; padding-bottom: var(--bottom-safe, 57px); }
 .ks-done { width: 100%; min-height: 64px; font-size: 24px; line-height: 1.1; padding: 0 8px; }
-.ks-bon.k-icon, .ks-zoom.k-icon { width: 56px; height: 64px; border-radius: 12px; }
+.ks-bon.k-icon, .ks-zoom.k-icon { width: 56px; height: 64px; border-radius: var(--r); }
 .ks-zoom[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1a1408; }
 .ks-list { margin: 0; padding: 0; list-style: none; }
 /* loupe on: the head of the column gets smaller too, so the dishes get the room (number, time and the signals stay readable) */
@@ -183,14 +181,14 @@ body.ks { box-sizing: border-box; padding-bottom: var(--bottom-safe, 57px); }
 /* paging bar: back / forward and a chip for each order on another page. Everything is big because a trackball is the only input. */
 .ks-nav { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: stretch; padding: 10px; background: var(--surface); border-top: 1px solid var(--border); }
 .ks-nav[hidden] { display: none; }
-.ks-navbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 72px; min-width: 180px; padding: 0 22px; border: 2px solid var(--gold); border-radius: 14px; background: transparent; color: var(--gold-strong); font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; }
+.ks-navbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 72px; min-width: 180px; padding: 0 22px; border: 2px solid var(--gold); border-radius: var(--r); background: transparent; color: var(--gold-strong); font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; }
 .ks-navbtn:hover:not(:disabled) { background: var(--gold); color: #1a1408; }
 .ks-navbtn:focus-visible, .ks-chip:focus-visible { outline: 3px solid var(--gold-strong); outline-offset: 3px; }
 .ks-navbtn:disabled { opacity: 0.35; cursor: default; }
 .ks-navmid { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
 .ks-pg { font-size: 16px; font-weight: 700; color: var(--muted); }
 .ks-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.ks-chip { display: inline-flex; align-items: baseline; gap: 8px; min-height: 56px; padding: 6px 16px; border: 2px solid var(--border); border-radius: 12px; background: rgba(255, 255, 255, 0.03); color: var(--text); font: inherit; cursor: pointer; }
+.ks-chip { display: inline-flex; align-items: baseline; gap: 8px; min-height: 56px; padding: 6px 16px; border: 2px solid var(--border); border-radius: var(--r); background: rgba(255, 255, 255, 0.03); color: var(--text); font: inherit; cursor: pointer; }
 .ks-chip b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .ks-chip span { font-size: 15px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .ks-chip small { font-size: 16px; font-weight: 700; color: var(--muted); }
@@ -210,7 +208,7 @@ body.ks { box-sizing: border-box; padding-bottom: var(--bottom-safe, 57px); }
 /* ===== dispatch screen ===== */
 /* pause switches in the header: on = orders of this kind are taken, off = paused for the chosen time */
 .k-pause { display: flex; flex-wrap: wrap; gap: 10px; }
-.k-pause-item { display: flex; align-items: center; gap: 8px 10px; padding: 2px 12px; min-height: 48px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.k-pause-item { display: flex; align-items: center; gap: 8px 10px; padding: 2px 12px; min-height: 48px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-2); }
 .k-pause-item.is-paused { border-color: var(--amber); }
 .k-pause-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 700; cursor: pointer; }
 .k-pause-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -220,14 +218,14 @@ body.ks { box-sizing: border-box; padding-bottom: var(--bottom-safe, 57px); }
 .k-pause-switch input:checked + .k-pause-track::after { transform: translateX(20px); background: #1a1408; }
 .k-pause-switch input:focus-visible + .k-pause-track { outline: 3px solid var(--gold-strong); outline-offset: 2px; }
 .k-pause-switch input:disabled + .k-pause-track { opacity: 0.6; }
-.k-pause-item select { min-height: 40px; padding: 0 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
+.k-pause-item select { min-height: 40px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
 .k-pause-item [hidden] { display: none !important; }
 .k-pause-more { display: none; }
 .k-pause-note { font-weight: 800; font-size: 15px; color: var(--amber); }
 .k-pause-note:empty { display: none; }
 /* print slip and guest link: two drawn symbols (big enough for a trackball) */
 .k-icons { display: inline-flex; gap: 8px; margin-left: auto; }
-.k-icon { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; flex: none; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--gold-strong); cursor: pointer; }
+.k-icon { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; flex: none; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); color: var(--gold-strong); cursor: pointer; }
 .k-icon:hover { border-color: var(--gold); background: var(--surface-2); }
 .k-icon.is-done { color: var(--success); border-color: var(--success); }
 .k-linkbtn { border: 0; background: none; padding: 8px 4px; color: var(--gold-strong); font: inherit; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -254,7 +252,6 @@ body:not(.is-portrait) .k-col[data-col="out"], body:not(.is-portrait) .k-col[dat
 .is-portrait .k-col[data-col="out"] { order: 4; flex: 2 1 0; }
 .is-portrait .k-col h2 { font-size: 20px; padding: 8px 14px; }
 .is-portrait .k-col[data-col="fail"] h2 { color: var(--danger); }
-.is-portrait .k-col[data-col="out"] h2 { color: var(--gold-strong); }
 .is-portrait .k-col[data-col="work"] h2 { display: none; }
 .is-portrait .k-list { overflow: hidden; padding: 8px; gap: 8px; }
 .is-portrait .k-col[data-col="work"] .k-list { overflow: auto; max-height: 34vh; }
@@ -277,7 +274,7 @@ body:not(.is-portrait) .k-col[data-col="out"], body:not(.is-portrait) .k-col[dat
 .is-portrait .k-col[data-col="new"] .k-due { font-size: 24px; }
 .is-portrait .k-col[data-col="new"] .k-pay { margin-top: 8px; justify-content: space-between; }
 /* the lower bands: one row per order */
-.k-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 8px 14px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.k-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 8px 14px; border: 2px solid var(--border); border-radius: var(--r); background: var(--surface-2); }
 .k-row-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
 .k-row .k-no { font-size: 30px; }
 .k-rwho { font-size: 19px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
@@ -291,7 +288,7 @@ body:not(.is-portrait) .k-col[data-col="out"], body:not(.is-portrait) .k-col[dat
 .k-row.is-soon .k-row-wait b, .k-row.is-soon .k-lvl { color: var(--amber); }
 .k-row.is-over { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .k-row.is-over .k-row-wait b, .k-row.is-over .k-lvl { color: var(--danger); }
-.k-assign { grid-column: 1 / -1; padding: 10px; border: 1px solid var(--gold); border-radius: 12px; background: var(--surface); }
+.k-assign { grid-column: 1 / -1; padding: 10px; border: 1px solid var(--gold); border-radius: var(--r); background: var(--surface); }
 .k-assign-t { font-size: 16px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
 .k-assign-none { font-size: 16px; color: var(--amber); font-weight: 700; margin-bottom: 8px; }
 .k-assign-list { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -301,7 +298,7 @@ body:not(.is-portrait) .k-col[data-col="out"], body:not(.is-portrait) .k-col[dat
 .k-assign-btn.is-current { outline: 3px solid var(--gold-strong); outline-offset: 2px; }
 .k-assign-foot { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 8px; }
 /* the kitchen is one line: it has its own monitor */
-.k-worksum { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 0 16px; border: 0; border-radius: 14px; background: transparent; color: var(--text); font: inherit; font-size: 20px; font-weight: 700; text-align: left; cursor: pointer; }
+.k-worksum { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 0 16px; border: 0; border-radius: var(--r); background: transparent; color: var(--text); font: inherit; font-size: 20px; font-weight: 700; text-align: left; cursor: pointer; }
 .k-worksum:disabled { color: var(--muted); cursor: default; }
 .k-worksum-act { font-size: 16px; font-weight: 700; color: var(--gold-strong); white-space: nowrap; }
 .k-worksum.is-over { color: var(--danger); }
@@ -309,7 +306,7 @@ body:not(.is-portrait) .k-col[data-col="out"], body:not(.is-portrait) .k-col[dat
 /* paging bar of a band */
 .k-bandnav { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-top: 1px solid var(--border); }
 .k-bandnav[hidden] { display: none; }
-.k-navbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; min-width: 160px; padding: 0 20px; border: 2px solid var(--gold); border-radius: 12px; background: transparent; color: var(--gold-strong); font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
+.k-navbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; min-width: 160px; padding: 0 20px; border: 2px solid var(--gold); border-radius: var(--r); background: transparent; color: var(--gold-strong); font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
 .k-navbtn:hover:not(:disabled) { background: var(--gold); color: #1a1408; }
 .k-navbtn:disabled { opacity: 0.35; cursor: default; }
 .k-navmid { flex: 1; text-align: center; font-size: 17px; font-weight: 700; color: var(--muted); }
@@ -323,14 +320,14 @@ body:not(.is-portrait) .k-col[data-col="out"], body:not(.is-portrait) .k-col[dat
 .k-retry-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .k-retry-f { min-width: 0; display: grid; gap: 4px; font-size: 14px; font-weight: 700; color: var(--muted); }
 .k-retry-f.wide { grid-column: span 2; }
-.k-retry-f input { width: 100%; min-width: 0; min-height: 52px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 19px; font-weight: 600; }
+.k-retry-f input { width: 100%; min-width: 0; min-height: 52px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-2); color: var(--text); font: inherit; font-size: 19px; font-weight: 600; }
 .k-retry-f input:focus { border-color: var(--gold); outline: 3px solid var(--gold-strong); outline-offset: 1px; }
 .k-retry-msg { min-height: 1.5em; margin-top: 8px; font-size: 16px; font-weight: 700; color: var(--danger); }
 
 /* name and postcode of a delivery: what the kitchen needs to talk the tours through */
 .ks-who { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 4px 0 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
 .ks-wname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ks-zip { flex: none; padding: 1px 10px; border-radius: 8px; background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold-strong); font-variant-numeric: tabular-nums; }
+.ks-zip { flex: none; padding: 1px 10px; border-radius: var(--r-s); background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold-strong); font-variant-numeric: tabular-nums; }
 
 /* Erledigt: what the kitchen finished in the last two hours, next to the board. Same "Pos n" as on the slips, so a printed slip can be traced after the order has left the board. */
 .ks-main { flex: 1; min-height: 0; display: flex; position: relative; }
@@ -338,15 +335,15 @@ body:not(.is-portrait) .k-col[data-col="out"], body:not(.is-portrait) .k-col[dat
 .ks-main::before { content: ""; position: absolute; inset: 0; background: var(--ks-logo, none) 50% 45% / min(36%, 520px) auto no-repeat; opacity: 0.08; pointer-events: none; }
 .ks-main > * { position: relative; z-index: 1; }
 .ks-main .ks-board { flex: 1; min-width: 0; }
-aside.ks-done { flex: none; width: clamp(250px, 19vw, 340px); margin: 10px 10px 10px 0; padding: 12px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+aside.ks-done { flex: none; width: clamp(250px, 19vw, 340px); margin: 10px 10px 10px 0; padding: 12px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
 aside.ks-done[hidden] { display: none; }
 .ksd-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 22px; font-weight: 700; }
 .ksd-h small { font-size: 14px; font-weight: 600; color: var(--muted); }
 .ksd-empty { padding: 14px 2px; font-size: 18px; color: var(--muted); }
 .ksd-list { display: flex; flex-direction: column; gap: 8px; }
-.ksd-row { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; }
+.ksd-row { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); }
 .ksd-row.is-open { border-color: var(--gold); }
-.ksd-head { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ksd-head { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: var(--r); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .ksd-head:hover { background: rgba(255, 255, 255, 0.04); }
 .ksd-no { font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .ksd-main { min-width: 0; display: flex; flex-direction: column; }
@@ -357,7 +354,7 @@ aside.ks-done[hidden] { display: none; }
 .ksd-pos { padding-top: 2px; font-size: 16px; font-weight: 800; color: var(--gold-strong); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ksd-t b { color: var(--gold-strong); }
 .ksd-sub { display: block; font-size: 16px; color: var(--muted); }
-.ksd-note { display: block; margin-top: 4px; padding: 3px 8px; border-radius: 8px; background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); font-weight: 800; }
+.ksd-note { display: block; margin-top: 4px; padding: 3px 8px; border-radius: var(--r); background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); font-weight: 800; }
 p.ksd-note { margin-top: 8px; }
 .ksd-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .ksd-acts .k-btn { flex: 1 1 120px; }
@@ -367,18 +364,18 @@ p.ksd-note { margin-top: 8px; }
 .k-badge.k-nonum { color: var(--danger); border-color: var(--danger); background: transparent; margin-left: 6px; }
 .k-addr-edit { margin-top: 10px; }
 
-.fk-dialog { width: min(560px, calc(100vw - 24px)); padding: 20px; border: 1px solid var(--gold); border-radius: 14px; background: var(--surface); color: var(--text); }
+.fk-dialog { width: min(560px, calc(100vw - 24px)); padding: 20px; border: 1px solid var(--gold); border-radius: var(--r); background: var(--surface); color: var(--text); }
 .fk-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .fk-dialog h2 { margin: 0 0 6px; font-size: 22px; }
 .fk-job-hint { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
-.fk-dialog textarea, .fk-dialog select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 19px; font-weight: 600; }
+.fk-dialog textarea, .fk-dialog select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-2); color: var(--text); font: inherit; font-size: 19px; font-weight: 600; }
 .fk-dialog select { min-height: 52px; }
 
 /* tours (setting "Touren"): the bons that leave the kitchen together stand in one frame with the common time. Two tours at a time: A blue with a circle, B pink with a square and a hatched head -
    the letter and the shape carry the meaning, the colour only helps (no gold, amber or red: those already mean "Gast ist da", "bald" and "überfällig") */
 :root { --tour-a: #62b6cb; --tour-b: #e58fc2; }
 .tr-A { --tour: var(--tour-a); } .tr-B { --tour: var(--tour-b); }
-.ks-tourbox { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 5px solid var(--tour); border-radius: 18px; overflow: hidden; background: #0c0b0a; }
+.ks-tourbox { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 5px solid var(--tour); border-radius: var(--r); overflow: hidden; background: #0c0b0a; }
 .ks-tourhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px; background: var(--tour); color: #0c0b0a; font-size: 21px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
 .tr-B > .ks-tourhead { background-image: repeating-linear-gradient(135deg, rgba(12, 11, 10, 0.2) 0 8px, transparent 8px 16px); }
 .ks-tourhead .lh > span:nth-child(2) { white-space: nowrap; }
@@ -388,7 +385,7 @@ p.ksd-note { margin-top: 8px; }
 .ks-tourhead b { font-size: 50px; line-height: 1; font-variant-numeric: tabular-nums; }
 .ks-tourhead .ks-tag.is-late { background: #0c0b0a; color: var(--danger); }
 .ks-tmark { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: #0c0b0a; color: var(--tour); font-size: 26px; font-weight: 800; }
-.tr-B .ks-tmark { border-radius: 4px; }
+.tr-B .ks-tmark { border-radius: var(--r); }
 .ks-tourin { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 8px; }
 .ks-tourin .ks-card { border-color: var(--border); min-width: 0; }
 .ks-was { margin: 8px 0 4px; font-size: 22px; font-weight: 700; color: var(--muted); }
@@ -396,23 +393,23 @@ p.ksd-note { margin-top: 8px; }
 .ks-card.is-wait .ks-done { background: transparent; color: var(--muted); border: 2px dashed var(--border); }
 .ks-chip[class*="tr-"] { border-color: var(--tour); }
 .ks-cm { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--tour); color: #0c0b0a; font-size: 15px; font-weight: 800; }
-.tr-B .ks-cm { border-radius: 3px; }
+.tr-B .ks-cm { border-radius: var(--r); }
 @media (max-width: 1000px) { .ks-tourbox { grid-column: auto !important; } .ks-tourin { grid-template-columns: 1fr !important; } }
 
 /* tours in the dispatch: the tick box on a bon in the kitchen, the bar to form a tour, and the line of a tour on its bons */
-.k-tourpick { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 2px dashed var(--border); border-radius: 10px; font-size: 17px; font-weight: 700; cursor: pointer; }
+.k-tourpick { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 2px dashed var(--border); border-radius: var(--r); font-size: 17px; font-weight: 700; cursor: pointer; }
 .k-tourpick input { width: 24px; height: 24px; accent-color: var(--tour-a); }
 .k-tourbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; background: color-mix(in srgb, var(--tour-a) 14%, transparent); box-shadow: inset 0 -3px 0 var(--tour-a); font-size: 18px; }
 .k-tourbar b { font-size: 24px; }
 .k-tourmsg { color: var(--danger); font-weight: 700; }
-.k-tourline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 8px 10px; border: 3px solid var(--tour); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
+.k-tourline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 8px 10px; border: 3px solid var(--tour); border-radius: var(--r); background: rgba(255, 255, 255, 0.03); }
 .k-tourline b { font-size: 19px; }
 .k-tourline small { color: var(--muted); font-size: 15px; font-weight: 700; }
 .k-tmark { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--tour); color: #0c0b0a; font-size: 19px; font-weight: 800; }
-.tr-B .k-tmark { border-radius: 4px; }
+.tr-B .k-tmark { border-radius: var(--r); }
 .k-tourbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .k-tourbtns .k-go { min-height: 44px; padding: 0 12px; font-size: 16px; }
-.k-tourtime { min-height: 44px; padding: 0 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 17px; font-weight: 700; }
+.k-tourtime { min-height: 44px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-2); color: var(--text); font: inherit; font-size: 17px; font-weight: 700; }
 .k-tourbar .k-go { flex: none; padding: 0 22px; min-height: 48px; font-size: 18px; }
 
 /* two rows ("2 Zeilen"): half the height per card, so the card is packed tighter and everything stays in one column: number and chips, name and zip, the time block as ONE short row (tags and the label on
@@ -456,11 +453,11 @@ p.ksd-note { margin-top: 8px; }
 .ks-board.is-rows2 .ks-tourhead .rl small { font-size: 14px; }
 .ks-board.is-rows2 .ks-tmark { width: 30px; height: 30px; font-size: 20px; }
 .ks-board.is-rows2 .ks-tourin { padding: 6px; gap: 6px; }
-.ks-board.is-rows2 .ks-tourbox { border-width: 4px; border-radius: 14px; }
+.ks-board.is-rows2 .ks-tourbox { border-width: 4px; border-radius: var(--r); }
 .k-tourbar[hidden] { display: none; }
 
 /* skip link: the first stop of the Tab key, visible only when it has focus */
-.skip-link { position: absolute; left: 12px; top: -80px; z-index: 100; padding: 12px 20px; border-radius: 10px; background: var(--gold); color: #1a1408; font-size: 18px; font-weight: 800; text-decoration: none; }
+.skip-link { position: absolute; left: 12px; top: -80px; z-index: 100; padding: 12px 20px; border-radius: var(--r); background: var(--gold); color: #1a1408; font-size: 18px; font-weight: 800; text-decoration: none; }
 .skip-link:focus { top: 10px; }
 /* messages under the header (results, hints, failures): calm, several at once, with a close button and an optional action */
 .k-msgs { display: flex; flex-direction: column; gap: 6px; padding: 0 10px; flex: none; }
@@ -468,7 +465,7 @@ p.ksd-note { margin-top: 8px; }
 /* "Alles dabei?": reports of guests (something missing after a delivery) above the board; the staff decides here */
 .k-issues { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 0; flex: none; }
 .k-issues[hidden] { display: none; }
-.ki-card { display: grid; gap: 6px; padding: 12px 16px; border: 2px solid var(--amber); border-radius: 12px; background: var(--surface-2); }
+.ki-card { display: grid; gap: 6px; padding: 12px 16px; border: 2px solid var(--amber); border-radius: var(--r); background: var(--surface-2); }
 .ki-card.is-credit, .ki-card.is-redelivery { border-color: var(--border); }
 .ki-card h3 { margin: 0; font-size: 20px; }
 .ki-meta, .ki-note, .ki-wish { margin: 0; color: var(--text-muted); font-size: 16px; }
@@ -477,8 +474,8 @@ p.ksd-note { margin-top: 8px; }
 .ki-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ki-acts a.k-go { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .ki-f { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; color: var(--text-muted); }
-.ki-f input { width: 5.5em; min-height: 48px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 18px; text-align: center; caret-color: var(--gold); }
-.k-msg { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface-2); font-size: 18px; font-weight: 700; }
+.ki-f input { width: 5.5em; min-height: 48px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); color: var(--text); font: inherit; font-size: 18px; text-align: center; caret-color: var(--gold); }
+.k-msg { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border: 2px solid var(--border); border-radius: var(--r); background: var(--surface-2); font-size: 18px; font-weight: 700; }
 .k-msg.is-ok { border-color: var(--success); }
 .k-msg.is-error { border-color: var(--danger); }
 .k-msg-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -491,7 +488,7 @@ p.ksd-note { margin-top: 8px; }
 .k-btn .k-out-n { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--danger); color: #0c0b0a; font-size: 14px; font-weight: 800; line-height: 22px; text-align: center; }
 .k-btn .k-out-n[hidden] { display: none; }
 .k-outdlg { width: min(640px, calc(100vw - 24px)); }
-.k-outq { width: 100%; min-height: 52px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 19px; }
+.k-outq { width: 100%; min-height: 52px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-2); color: var(--text); font: inherit; font-size: 19px; }
 .k-outq:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .k-outlist { margin: 12px 0; max-height: 52vh; overflow-y: auto; }
 .k-outh { margin: 16px 0 4px; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
@@ -502,7 +499,7 @@ p.ksd-note { margin-top: 8px; }
 .k-outname { font-size: 18px; min-width: 0; overflow-wrap: anywhere; }
 .k-outrow .k-pause-switch { flex: none; }
 .k-outlbl { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 44px; cursor: pointer; }
-.k-outlock { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.k-outlock { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r); background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .k-outlock:hover { color: var(--text); border-color: var(--gold); }
 .k-outlock:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .k-outrow.is-blocked .k-outstate { color: var(--danger); }
@@ -537,33 +534,47 @@ p.ksd-note { margin-top: 8px; }
 .k-pause-track { width: 40px; height: 24px; }
 .k-pause-track::after { width: 16px; height: 16px; }
 .k-pause-switch input:checked + .k-pause-track::after { transform: translateX(16px); }
-.k-pause-pop { position: absolute; z-index: 60; top: calc(100% + 8px); left: 0; display: grid; gap: 8px; min-width: 230px; padding: 12px; border: 1px solid var(--gold); border-radius: 14px; background: var(--surface-2); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); }
+.k-pause-pop { position: absolute; z-index: 60; top: calc(100% + 8px); left: 0; display: grid; gap: 8px; min-width: 230px; padding: 12px; border: 1px solid var(--gold); border-radius: var(--r); background: var(--surface-2); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); }
 .k-pause-pop[hidden] { display: none; }
 .k-pause-q { font-size: 14px; font-weight: 700; color: var(--muted); }
 .k-pause-pop .k-btn { justify-content: center; }
 
 /* a number on a symbol button (kitchen monitor: columns, finished orders) */
-.k-btn.k-sq .k-num { position: absolute; right: 4px; bottom: 2px; min-width: 18px; padding: 0 3px; border-radius: 9px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 800; line-height: 18px; text-align: center; }
+.k-btn.k-sq .k-num { position: absolute; right: 4px; bottom: 2px; min-width: 18px; padding: 0 3px; border-radius: var(--r); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 800; line-height: 18px; text-align: center; }
 .k-btn.k-sq[aria-pressed="true"] .k-num { background: #1a1408; color: var(--gold-strong); }
 .k-btn.k-sq .k-num[hidden] { display: none; }
 
-.uber-alert { margin: 8px 18px; padding: 10px 16px; border-radius: 10px; background: rgba(226,134,124,.16); border: 1px solid #e2867c; color: #f0a79e; font-weight: 700; font-size: 20px; }
+.uber-alert { margin: 8px 18px; padding: 10px 16px; border-radius: var(--r); background: rgba(226,134,124,.16); border: 1px solid #e2867c; color: #f0a79e; font-weight: 700; font-size: 20px; }
 .uber-alert p { margin: 2px 0; }
 .uber-alert[hidden] { display: none; }
 
 /* Alles dabei?: chat thread in the report card */
 .ki-chatrow { display: flex; }
-.ki-badge { display: inline-block; min-width: 1.5em; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--amber); color: #1a1208; font-weight: 700; text-align: center; }
+.ki-badge { display: inline-block; min-width: 1.5em; margin-left: 6px; padding: 0 6px; border-radius: var(--r-s); background: var(--amber); color: #1a1208; font-weight: 700; text-align: center; }
 .ki-human { margin: 0; color: var(--amber); font-weight: 700; font-size: 18px; }
 .ki-thread { display: grid; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
 .ki-log { display: grid; gap: 6px; max-height: 240px; overflow-y: auto; }
-.ki-msg { margin: 0; padding: 6px 10px; border-radius: 10px; background: var(--surface); font-size: 18px; max-width: 92%; overflow-wrap: anywhere; }
+.ki-msg { margin: 0; padding: 6px 10px; border-radius: var(--r); background: var(--surface); font-size: 18px; max-width: 92%; overflow-wrap: anywhere; }
 .ki-msg.is-guest { justify-self: start; border: 1px solid var(--border); }
 .ki-msg.is-staff { justify-self: end; background: var(--surface-3, var(--surface)); }
 .ki-msg.is-ai { font-style: italic; justify-self: end; }
 .ki-who { display: block; font-size: 14px; color: var(--text-muted); font-style: normal; }
 .ki-pres { margin: 0; font-size: 16px; color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ki-quick { display: flex; flex-wrap: wrap; gap: 6px; }
-.k-chip { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
+.k-chip { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r); background: transparent; color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
 .ki-reply { display: flex; gap: 8px; }
-.ki-reply .ki-text { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 18px; caret-color: var(--gold); }
+.ki-reply .ki-text { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); color: var(--text); font: inherit; font-size: 18px; caret-color: var(--gold); }
+
+/* dispatch only: the type of an order is a neutral label (the kitchen monitor keeps its two colours, read from a distance) */
+.kitchen:not(.ks) .k-type { background: transparent; color: var(--text); border: 1px solid var(--border); }
+/* one filled button per decision: without a recommended time no minute button is louder than the others */
+.k-go.eta:not(.rec):not(.alt) { background: transparent; color: var(--text); box-shadow: inset 0 0 0 2px var(--gold); }
+.k-go.eta:not(.rec):not(.alt):hover { background: var(--gold); color: #1a1408; }
+/* dispatch landscape: number and time on the first line of a card, the labels below - a late order keeps the shape of the others */
+.kitchen:not(.ks):not(.is-portrait) .k-card .k-head { row-gap: 0; }
+.kitchen:not(.ks):not(.is-portrait) .k-card .k-due { order: 1; }
+.kitchen:not(.ks):not(.is-portrait) .k-card .k-head::after { content: ""; flex-basis: 100%; height: 6px; order: 2; }
+.kitchen:not(.ks):not(.is-portrait) .k-card .k-head :is(.k-type, .k-badge) { order: 3; margin-bottom: 6px; }
+/* dispatch landscape: the header counts only repeated the numbers on the columns and pushed the buttons into a second line */
+.kitchen:not(.ks):not(.fk-page):not(.is-portrait) .k-counts { display: none; }
+.kitchen:not(.ks):not(.fk-page):not(.is-portrait) .k-top h1 { margin-right: auto; }

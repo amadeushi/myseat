@@ -68,6 +68,10 @@ typography:
     fontSize: "12px"
     fontWeight: 600
     letterSpacing: "0.05em"
+  # Arbeitsbildschirme (Disposition, Küchenmonitor, Fahrerkarte, Tagesbericht): eine Schrift, keine Serife; dort zwei Radien (6px, 3px)
+  work-screen:
+    fontFamily: "Atkinson Hyperlegible Next, Raleway, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "18px"
 rounded:
   sm: "6px"
   md: "10px"

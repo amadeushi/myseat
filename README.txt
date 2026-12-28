@@ -52,6 +52,14 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-28 == mySeat v6.103.0 == amadeushi - http://github.com/amadeushi/myseat
+- Arbeitsbildschirme (Disposition, Küchenmonitor, Fahrerkarte, Tagesbericht): neue, besser lesbare
+  Schrift (Atkinson Hyperlegible Next, liegt auf dem eigenen Server), nur noch zwei Eckenradien und
+  ruhigere Farben bei Überschriften und Anzahlen.
+- Disposition im Querformat: Die Uhrzeit steht immer oben im Kartenkopf, die Zähler in der
+  Kopfleiste entfallen (die Zahlen stehen an den Spalten). Ohne empfohlene Zeit ist kein
+  Minuten-Knopf mehr hervorgehoben.
+
 2026-12-27 == mySeat v6.102.3 == amadeushi - http://github.com/amadeushi/myseat
 - Fahrerkarte: Meldet ein Fahrer einen Standort weit außerhalb des Liefergebiets, blieb die Karte
   leer. Der Ausschnitt richtet sich jetzt nur nach Punkten im Liefergebiet, und die Karte zoomt
