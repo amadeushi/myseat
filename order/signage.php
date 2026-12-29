@@ -22,23 +22,24 @@ header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
 
 // orders that concern the kitchen now: pre-orders count from 75 minutes before their time, and an order that was never
-// closed stops counting after four hours. A delivery's stage for its bar: 1 accepted, 2 cooking, 3 ready, 4 on the road,
-// 5 the driver is at the door
+// closed stops counting after four hours. A delivery's stage for its line: 1 accepted, 2 cooking, 3 ready, 4 on the road,
+// 5 delivered, which stays on the screen for two minutes after it was finished
 function signage_counts() {
 	$n = array('fresh' => 0, 'kitchen' => 0, 'road' => 0, 'bars' => array(), 'pickup' => array('kitchen' => 0, 'ready' => 0));
-	$st = fb_exec("SELECT type, status, driver_here_at FROM ".fb_t('tp_shop_orders')."
-		WHERE type IN ('delivery','pickup') AND status IN ('new','accepted','preparing','ready','delivering')
-		AND COALESCE(scheduled_at, eta_at, created_at) >= ? AND (status = 'delivering' OR COALESCE(scheduled_at, eta_at, created_at) <= ?)",
-		'ss', array(date('Y-m-d H:i:s', time() - 4 * 3600), date('Y-m-d H:i:s', time() + 75 * 60)));
+	$st = fb_exec("SELECT type, status FROM ".fb_t('tp_shop_orders')."
+		WHERE COALESCE(scheduled_at, eta_at, created_at) >= ? AND (
+			(type IN ('delivery','pickup') AND status IN ('new','accepted','preparing','ready','delivering') AND (status = 'delivering' OR COALESCE(scheduled_at, eta_at, created_at) <= ?))
+			OR (type = 'delivery' AND status = 'done' AND done_at >= ?))",
+		'sss', array(date('Y-m-d H:i:s', time() - 4 * 3600), date('Y-m-d H:i:s', time() + 75 * 60), date('Y-m-d H:i:s', time() - 120)));
 	$rows = $st ? mysqli_stmt_get_result($st) : false;
 	if (!$rows) { return null; } // the screen then treats it like a lost connection instead of showing zeros
-	$stage = array('new' => 1, 'accepted' => 1, 'preparing' => 2, 'ready' => 3, 'delivering' => 4);
+	$stage = array('new' => 1, 'accepted' => 1, 'preparing' => 2, 'ready' => 3, 'delivering' => 4, 'done' => 5);
 	while ($r = mysqli_fetch_assoc($rows)) {
 		if (!isset($stage[$r['status']])) { continue; }
 		$s = $stage[$r['status']];
 		if ($r['type'] === 'pickup') { $n['pickup'][$s >= 3 ? 'ready' : 'kitchen']++; continue; }
 		$n[$s === 1 ? 'fresh' : ($s < 4 ? 'kitchen' : 'road')]++;
-		$n['bars'][] = ($s === 4 && !empty($r['driver_here_at'])) ? 5 : $s;
+		$n['bars'][] = $s;
 	}
 	rsort($n['bars']); // sorted by stage, so that a bar says nothing about which order it is
 	return $n;
@@ -76,7 +77,7 @@ function signage_v($f) { return $f.'?v='.(int)@filemtime(__DIR__.'/'.$f); }
 	<div id="boards" class="boards gone">
 		<main class="board">
 			<h1>Lieferbestellungen</h1>
-			<div id="bars-n" class="stations"><span><b></b>In der Küche</span><span><b></b>Unterwegs</span><span><b></b>An der Tür</span></div>
+			<div id="bars-n" class="stations"><span><b></b>In der Küche</span><span><b></b>Unterwegs</span><span><b></b>Geliefert</span></div>
 			<div id="bars" class="bars"></div>
 			<p id="more" class="more"></p>
 		</main>

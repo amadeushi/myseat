@@ -10,6 +10,10 @@
 	// the first), "last" the number of the final one
 	function track(boxId, moreId, at, last, zeusFrom, none) {
 		var box = el(boxId), rows = Math.min(at.length, 5), half = 50 / (last + 1), i, row;
+		// finished lines stand on top: when they go, take them from there, so that the other markers do not slide backwards
+		var full = at.filter(function (a) { return a === last; }).length;
+		for (i = box.full - full; i > 0 && box.firstChild; i--) { box.removeChild(box.firstChild); }
+		box.full = full;
 		while (box.children.length > rows) { box.removeChild(box.lastChild); }
 		while (box.children.length < rows) {
 			row = document.createElement('div');

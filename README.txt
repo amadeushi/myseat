@@ -52,6 +52,9 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-29 == mySeat v6.105.2 == amadeushi - http://github.com/amadeushi/myseat
+- Lieferbildschirm: "Geliefert" statt "An der Tür" - eine erledigte Lieferung bleibt zwei Minuten am Ende der Linie stehen; die Punkte rutschen dabei nicht mehr rueckwaerts
+
 2026-12-29 == mySeat v6.105.1 == amadeushi - http://github.com/amadeushi/myseat
 - Lieferbildschirm: "Angenommen" ist in "In der Küche" aufgegangen (drei Stationen); Text am QR-Code zum Schnitzel; "und ... weitere" mittig
 
