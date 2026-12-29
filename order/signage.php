@@ -76,7 +76,7 @@ function signage_v($f) { return $f.'?v='.(int)@filemtime(__DIR__.'/'.$f); }
 	<div id="boards" class="boards gone">
 		<main class="board">
 			<h1>Lieferbestellungen</h1>
-			<div id="bars-n" class="stations"><span><b></b>Angenommen</span><span><b></b>In der Küche</span><span><b></b>Unterwegs</span><span><b></b>An der Tür</span></div>
+			<div id="bars-n" class="stations"><span><b></b>In der Küche</span><span><b></b>Unterwegs</span><span><b></b>An der Tür</span></div>
 			<div id="bars" class="bars"></div>
 			<p id="more" class="more"></p>
 		</main>
@@ -105,8 +105,7 @@ function signage_v($f) { return $f.'?v='.(int)@filemtime(__DIR__.'/'.$f); }
 		<h2>Nächstes Mal<br>auf dem Sofa?</h2>
 		<img src="<?php echo signage_v('signage_qr.png'); ?>" alt="QR-Code zum Bestellshop">
 		<p class="url">app.amds.at/order</p>
-		<p class="perk">Direkt bei uns, ohne Portal.</p>
-		<p class="perk">Mit Wunschpizza, die du selbst belegst.</p>
+		<p class="perk lead">Unser Schnitzel gibt’s auch nach Hause.</p>
 	</aside>
 </div>
 <script src="<?php echo signage_v('signage.js'); ?>"></script>

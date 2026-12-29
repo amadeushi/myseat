@@ -31,7 +31,7 @@
 		}
 		el(moreId).textContent = !at.length ? none : (at.length > 5 ? 'und ' + (at.length - 5) + ' weitere' : '');
 	}
-	var STATION = { 1: 0, 2: 1, 3: 1, 4: 2, 5: 3 };
+	var STATION = { 1: 0, 2: 0, 3: 0, 4: 1, 5: 2 }; // accepted is in the kitchen already
 
 	function show(d) {
 		var busy = !!d && d.fresh + d.kitchen + d.road + d.pickup.kitchen + d.pickup.ready > 0, eta = d ? d.eta : 0;
@@ -41,7 +41,7 @@
 		el('time').classList.toggle('gone', !eta);
 		el('eta').textContent = eta || '';
 		if (!busy) { return; }
-		track('bars', 'more', d.bars.map(function (s) { return STATION[s]; }), 3, 2, 'Gerade ist keine Lieferung in Arbeit.');
+		track('bars', 'more', d.bars.map(function (s) { return STATION[s]; }), 2, 1, 'Gerade ist keine Lieferung in Arbeit.');
 		var pickups = [], i;
 		for (i = 0; i < d.pickup.ready; i++) { pickups.push(1); }
 		for (i = 0; i < d.pickup.kitchen; i++) { pickups.push(0); }
