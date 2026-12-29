@@ -81,6 +81,14 @@ if ($op === 'save_mollie') {
 }
 if ($op === 'clear_mollie') { shop_setting_set('mollie_key', null); sa_out(array('ok' => true, 'message' => 'Der Mollie-Schlüssel wurde gelöscht.')); }
 
+// screen in the restaurant (order/signage.php): the key in its link; empty = switched off
+if ($op === 'signage') {
+	$what = isset($_POST['what']) ? (string)$_POST['what'] : '';
+	if (!in_array($what, array('on', 'new', 'off'), true)) { sa_out(array('ok' => false, 'error' => 'Unbekannte Aktion.')); }
+	shop_setting_set('signage_key', $what === 'off' ? '' : bin2hex(random_bytes(8)));
+	sa_out(array('ok' => true, 'message' => $what === 'off' ? 'Ausgeschaltet.' : ($what === 'new' ? 'Neuer Link erzeugt. Trag ihn in Anthias ein.' : 'Eingeschaltet. Kopiere den Link nach Anthias.')));
+}
+
 // Uber Eats receipts: the address of the n8n webhook that reads the images, and whether a receipt that does not add up is read again with the stronger model
 if ($op === 'save_uber_read') {
 	$url = isset($_POST['uber_read_url']) ? trim((string)$_POST['uber_read_url']) : '';

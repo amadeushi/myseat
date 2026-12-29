@@ -52,6 +52,10 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-29 == mySeat v6.105.0 == amadeushi - http://github.com/amadeushi/myseat
+- Bildschirm im Restaurant (order/signage.php, fuer Anthias): Lieferungen und Abholungen je Station, ohne Gastdaten, mit QR-Code zum Shop
+- Einstellungen > Lieferservice > Anbindungen: Bildschirm ein- und ausschalten, fertigen Link kopieren, neuen Link erzeugen
+
 2026-12-29 == mySeat v6.104.2 == amadeushi - http://github.com/amadeushi/myseat
 - Reservierungswidget: ohne Sitzung erscheint das Formular statt der Fehlerseite
 - Buchen nach abgelaufener Sitzung: zurueck ins ausgefuellte Formular statt Serverfehler; die Seite haelt die Sitzung wach (api/keepalive.php)

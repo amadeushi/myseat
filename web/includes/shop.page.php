@@ -497,6 +497,16 @@ $sh_secret = function ($label, $value, $hint = '') use ($sh_e) {
 		<h4 class="sh-sub">Sipgate-Anrufererkennung</h4>
 		<?php $sh_help('Zeigt bei „Bestellung erfassen“ automatisch die Nummer eines eingehenden Anrufs an. Trag die Webhook-URL in deinem Sipgate-Konto unter sipgate.io für eingehende Anrufe ein.', 'Die vollständige URL enthält einen geheimen Schlüssel. Benutzername und Passwort sind nicht erforderlich. Gib die URL nicht weiter.'); ?>
 		<?php $sh_secret('Webhook-URL', $sh_webhook_url); ?>
+
+		<h4 class="sh-sub">Bildschirm im Restaurant (Digital Signage)</h4>
+		<?php $sh_sig = (string)shop_setting('signage_key'); ?>
+		<?php $sh_help('Zeigt den Gästen, wie viele Lieferungen und Abholungen gerade wo stehen, und wirbt für den Lieferdienst. Ohne Namen, Adressen, Beträge oder Bestellnummern.', 'Schalte den Bildschirm ein, kopiere den Link und trag ihn in Anthias als neue Webseite ein (Querformat). Wer den Link hat, sieht die Zahlen: Gib ihn nicht weiter. „Neuen Link erzeugen“ macht den alten sofort ungültig; dann muss der neue in Anthias eingetragen werden. Nach dem Ausschalten und erneuten Einschalten gibt es ebenfalls einen neuen Link.'); ?>
+		<?php if ($sh_sig !== ''): $sh_secret('Link für Anthias', shop_site_url().'/order/signage.php?k='.$sh_sig); endif; ?>
+		<p class="offer-actions">
+			<?php if ($sh_sig === ''): ?><button type="button" class="button_dark" data-signage="on">Bildschirm einschalten</button>
+			<?php else: ?><button type="button" class="button_dark" data-signage="new">Neuen Link erzeugen</button> <button type="button" class="button_dark" data-signage="off">Bildschirm ausschalten</button><?php endif; ?>
+			<span class="detail-status" id="signage-msg" role="status" aria-live="polite"></span>
+		</p>
 	</section>
 
 	<div class="sh-savebar" role="region" aria-label="Einstellungen speichern">
@@ -677,6 +687,17 @@ window.addEventListener('load', function () {
 			post('promo_switch', { on: turnOn ? '1' : '' }, function (r) { say(pm, r.message, false); setTimeout(function () { location.reload(); }, 900); }, function (e) { pw.disabled = false; say(pm, e, true); });
 		});
 	}
+	// screen in the restaurant: switching on or a new link directly, what stops the running screen only after a second click
+	var sgm = document.getElementById('signage-msg');
+	[].forEach.call(document.querySelectorAll('[data-signage]'), function (b) {
+		var label = b.textContent;
+		b.addEventListener('click', function () {
+			var what = b.getAttribute('data-signage');
+			if (what !== 'on' && !b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Wirklich? Der alte Link geht dann nicht mehr'; setTimeout(function () { b.dataset.armed = ''; b.textContent = label; }, 4000); return; }
+			b.disabled = true; say(sgm, 'Einen Moment ...', false);
+			post('signage', { what: what }, function (r) { say(sgm, r.message, false); setTimeout(function () { location.reload(); }, 900); }, function (e) { b.disabled = false; say(sgm, e, true); });
+		});
+	});
 	var uf = document.getElementById('uber-read-form'), um = document.getElementById('uber-read-msg');
 	if (uf) {
 		uf.addEventListener('submit', function (ev) { ev.preventDefault(); say(um, 'Einen Moment ...', false); post('save_uber_read', { uber_read_url: uf.elements.uber_read_url.value, uber_read_large: uf.elements.uber_read_large.checked ? '1' : '', uber_auto_import: uf.elements.uber_auto_import.checked ? '1' : '' }, function (r) { say(um, r.message, false); setTimeout(function () { location.reload(); }, 900); }, function (e) { say(um, e, true); }); });
