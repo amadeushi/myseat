@@ -77,7 +77,7 @@ function signage_v($f) { return $f.'?v='.(int)@filemtime(__DIR__.'/'.$f); }
 	<div id="boards" class="boards gone">
 		<main class="board">
 			<h1>Lieferbestellungen</h1>
-			<div id="bars-n" class="stations"><span><b></b>In der Küche</span><span><b></b>Unterwegs</span><span><b></b>Geliefert</span></div>
+			<div id="bars-n" class="stations"><span><b></b>In der Küche</span><span><b></b>Bereit</span><span><b></b>Unterwegs</span><span><b></b>Geliefert</span></div>
 			<div id="bars" class="bars"></div>
 			<p id="more" class="more"></p>
 		</main>
