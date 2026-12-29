@@ -131,12 +131,12 @@ function shop_nlm_render($c, $sub, $o = array()) {
 		if ($b['t'] === 'h' && $b['text'] !== '') { $rows .= '<tr><td style="padding:22px 32px 4px;"><div style="'.$serif.'font-size:26px;line-height:1.25;color:#1c1a18;">'.$h($b['text']).'</div></td></tr>'; $plain[] = $b['text']; }
 		elseif ($b['t'] === 'p' && $b['html'] !== '') { $rows .= '<tr><td style="padding:10px 32px 4px;"><div style="'.$font.'font-size:15px;color:#555;line-height:1.6;">'.$b['html'].'</div></td></tr>'; $plain[] = shop_nlm_plain($b['html']); }
 		elseif ($b['t'] === 'img' && $b['src'] !== '') {
-			$img = '<img src="'.$h($b['src']).'" width="496" alt="'.$h($b['alt']).'" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:10px;">';
+			$img = '<img src="'.$h($b['src']).'" width="496" alt="'.$h($b['alt']).'" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:8px;">';
 			$rows .= '<tr><td style="padding:14px 32px 4px;">'.($b['link'] !== '' ? '<a href="'.$h($b['link']).'">'.$img.'</a>' : $img).'</td></tr>';
 		}
-		elseif ($b['t'] === 'btn' && $b['text'] !== '' && $b['url'] !== '') { $rows .= '<tr><td style="padding:14px 32px 6px;"><a href="'.$h($b['url']).'" style="'.$font.'display:inline-block;padding:13px 24px;background:#8a6d3b;border-radius:6px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">'.$h($b['text']).'</a></td></tr>'; $plain[] = $b['text'].': '.$b['url']; }
+		elseif ($b['t'] === 'btn' && $b['text'] !== '' && $b['url'] !== '') { $rows .= '<tr><td style="padding:14px 32px 6px;"><a href="'.$h($b['url']).'" style="'.$font.'display:inline-block;padding:13px 24px;background:#8a6d3b;border-radius:8px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">'.$h($b['text']).'</a></td></tr>'; $plain[] = $b['text'].': '.$b['url']; }
 		elseif ($b['t'] === 'box' && ($b['label'] !== '' || $b['value'] !== '' || $b['note'] !== '') && trim(shop_nlm_merge($b['value'].$b['note'], $sub, false)) !== '') {
-			$rows .= '<tr><td style="padding:14px 32px 4px;"><div style="background:#f8f2e4;border:1px solid #e6d9b8;border-radius:10px;padding:14px 18px;"><div style="'.$font.'font-size:13px;color:#7a6a45;">'.$h($b['label']).'</div>'
+			$rows .= '<tr><td style="padding:14px 32px 4px;"><div style="background:#f8f2e4;border:1px solid #e6d9b8;border-radius:8px;padding:14px 18px;"><div style="'.$font.'font-size:13px;color:#7a6a45;">'.$h($b['label']).'</div>'
 				.'<div style="'.$serif.'font-size:36px;line-height:1.1;color:#6b5330;">'.$h($b['value']).'</div><div style="'.$font.'font-size:13px;color:#7a6a45;padding-top:2px;">'.$h($b['note']).'</div></div></td></tr>';
 			$plain[] = trim(trim($b['label'].($b['value'] !== '' ? ': '.$b['value'] : '')).($b['note'] !== '' ? ' ('.$b['note'].')' : ''));
 		}

@@ -52,6 +52,11 @@ config/config.general.php (defaults apply when missing):
   $settings['lastBookingMinutes'] = 60;   (v0.2165)  last online booking, minutes before closing
   $settings['brandName'] = 'Amadeus';     (v0.2166)  name shown in the backend header and login
 
+2026-12-29 == mySeat v6.104.2 == amadeushi - http://github.com/amadeushi/myseat
+- Reservierungswidget: ohne Sitzung erscheint das Formular statt der Fehlerseite
+- Buchen nach abgelaufener Sitzung: zurueck ins ausgefuellte Formular statt Serverfehler; die Seite haelt die Sitzung wach (api/keepalive.php)
+- Widget, Absageseite, Gutscheinshop, kleine Gaesteseiten und Mails: gleiche Schrift und 8px-Ecken wie die Bestellseiten
+
 2026-12-29 == mySeat v6.104.1 == amadeushi - http://github.com/amadeushi/myseat
 - Konfiguratoren: die Liste der gewählten Zutaten ist kompakter, am Handy wird keine mehr
   angeschnitten.

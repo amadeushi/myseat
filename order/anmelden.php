@@ -32,8 +32,9 @@ header('Referrer-Policy: no-referrer');
 	<meta name="theme-color" content="#0c0b0a"/>
 	<meta name="robots" content="noindex,nofollow"/>
 	<title>Anmelden &ndash; <?php echo shop_h($brand); ?></title>
-	<link rel="stylesheet" href="../web/fonts/fonts.css"/>
+	<link rel="stylesheet" href="../web/fonts/fonts.css?v=<?php echo @filemtime(__DIR__.'/../web/fonts/fonts.css'); ?>"/>
 	<link rel="stylesheet" href="shop.css?v=<?php echo @filemtime(__DIR__.'/shop.css'); ?>"/>
+	<link rel="stylesheet" href="page.css?v=<?php echo @filemtime(__DIR__.'/page.css'); ?>"/>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 </head>

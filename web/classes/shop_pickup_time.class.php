@@ -132,11 +132,11 @@ function shop_guest_notice_mail($o, $m) {
 	$h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); };
 	$font = 'font-family:Arial,Helvetica,sans-serif;';
 	$text = $font.'font-size:15px;color:#555;line-height:1.6;';
-	$box = $m['value'] === '' ? '' : '<tr><td style="padding:14px 32px 4px;"><div style="background:#f8f2e4;border:1px solid #e6d9b8;border-radius:10px;padding:14px 18px;"><div style="'.$font.'font-size:13px;color:#7a6a45;">'.$h($m['label']).'</div>'
+	$box = $m['value'] === '' ? '' : '<tr><td style="padding:14px 32px 4px;"><div style="background:#f8f2e4;border:1px solid #e6d9b8;border-radius:8px;padding:14px 18px;"><div style="'.$font.'font-size:13px;color:#7a6a45;">'.$h($m['label']).'</div>'
 		.'<div style="font-family:Georgia,\'Times New Roman\',serif;font-size:40px;line-height:1.1;color:#6b5330;">'.$h($m['value']).' <span style="'.$font.'font-size:15px;color:#7a6a45;">'.$h($m['unit']).'</span></div></div></td></tr>';
 	$notes = '';
 	foreach ($m['notes'] as $n) { $notes .= '<tr><td style="'.$text.'padding:10px 32px 0;">'.$h($n).'</td></tr>'; }
-	$button = $m['link'] === '' ? '' : '<tr><td style="padding:16px 32px 6px;"><a href="'.$h($m['link']).'" style="'.$font.'display:inline-block;padding:13px 24px;background:#8a6d3b;border-radius:6px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Bestellung ansehen</a></td></tr>';
+	$button = $m['link'] === '' ? '' : '<tr><td style="padding:16px 32px 6px;"><a href="'.$h($m['link']).'" style="'.$font.'display:inline-block;padding:13px 24px;background:#8a6d3b;border-radius:8px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Bestellung ansehen</a></td></tr>';
 	$legal = bm_legal_lines(array());
 	$footer = $legal ? '<tr><td style="'.$font.'padding:16px 32px 24px;border-top:1px solid #e6e0d2;font-size:12px;line-height:1.6;color:#6e685c;"><strong>Angaben zum Anbieter</strong><br>'.implode('<br>', array_map($h, $legal)).'</td></tr>' : '';
 	$html = '<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.$h($m['subject']).'</title></head><body style="margin:0;padding:0;background-color:#f4f1ea;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ea;"><tr><td align="center" style="padding:24px 12px;">'

@@ -67,7 +67,7 @@ function shop_fb_mail_build($ctx) {
 	$font = 'font-family:Arial,Helvetica,sans-serif;';
 	$tiles = '';
 	for ($i = 1; $i <= 5; $i++) {
-		$tiles .= '<td width="20%" align="center" style="padding:0 3px;"><a href="'.$h($ctx['urls'][$i]).'" style="display:block;'.$font.'font-size:22px;font-weight:bold;line-height:52px;color:#6b5330;background:#f8f2e4;border:1px solid #e6d9b8;border-radius:12px;text-decoration:none;">'.$i.'</a></td>';
+		$tiles .= '<td width="20%" align="center" style="padding:0 3px;"><a href="'.$h($ctx['urls'][$i]).'" style="display:block;'.$font.'font-size:22px;font-weight:bold;line-height:52px;color:#6b5330;background:#f8f2e4;border:1px solid #e6d9b8;border-radius:8px;text-decoration:none;">'.$i.'</a></td>';
 	}
 	$legal_html = implode('<br>', array_map($h, $ctx['legal'])); $links = array();
 	if (!empty($ctx['imprint_url'])) { $links[] = '<a href="'.$h($ctx['imprint_url']).'" style="color:#8a6d3b;">Impressum</a>'; }

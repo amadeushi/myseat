@@ -4106,11 +4106,11 @@ function shop_stamp_mail($to, $m) {
 		.bm_mail_logo_row($brand)
 		.'<tr><td style="padding:22px 32px 6px;"><div style="'.$serif.'font-size:28px;color:#1c1a18;">'.$h($m['headline']).'</div>'
 		.'<div style="'.$font.'font-size:15px;color:#555;line-height:1.6;padding-top:8px;">'.$h($m['lead']).'</div></td></tr>'
-		.($m['image'] !== '' ? '<tr><td style="padding:18px 32px 4px;"><img src="'.$h($m['image']).'" width="496" alt="'.$h($m['alt']).'" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:10px;"></td></tr>' : '')
-		.(!empty($m['box']) ? '<tr><td style="padding:14px 32px 4px;"><div style="background:#f8f2e4;border:1px solid #e6d9b8;border-radius:10px;padding:14px 18px;"><div style="'.$font.'font-size:13px;color:#7a6a45;">'.$h($m['box']['label']).'</div>'
+		.($m['image'] !== '' ? '<tr><td style="padding:18px 32px 4px;"><img src="'.$h($m['image']).'" width="496" alt="'.$h($m['alt']).'" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:8px;"></td></tr>' : '')
+		.(!empty($m['box']) ? '<tr><td style="padding:14px 32px 4px;"><div style="background:#f8f2e4;border:1px solid #e6d9b8;border-radius:8px;padding:14px 18px;"><div style="'.$font.'font-size:13px;color:#7a6a45;">'.$h($m['box']['label']).'</div>'
 			.'<div style="'.$serif.'font-size:40px;line-height:1.1;color:#6b5330;">'.$h($m['box']['value']).'</div><div style="'.$font.'font-size:13px;color:#7a6a45;padding-top:2px;">'.$h($m['box']['note']).'</div></div></td></tr>' : '')
 		.'<tr><td style="padding:14px 32px 4px;"><div style="'.$font.'font-size:15px;color:#555;line-height:1.6;">'.$h($m['after']).'</div></td></tr>'
-		.($m['url'] !== '' ? '<tr><td style="padding:14px 32px 6px;"><a href="'.$h($m['url']).'" style="'.$font.'display:inline-block;padding:13px 24px;background:#8a6d3b;border-radius:6px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">'.$h($m['btn']).'</a></td></tr>' : '')
+		.($m['url'] !== '' ? '<tr><td style="padding:14px 32px 6px;"><a href="'.$h($m['url']).'" style="'.$font.'display:inline-block;padding:13px 24px;background:#8a6d3b;border-radius:8px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">'.$h($m['btn']).'</a></td></tr>' : '')
 		.'<tr><td style="padding:14px 32px 30px;">'.$sign.'</td></tr>'
 		.$footer.'</table></td></tr></table></body></html>';
 	$plain = $m['headline']."\r\n\r\n".$m['lead']."\r\n\r\n".(!empty($m['box']) ? $m['box']['label'].': '.$m['box']['value'].' ('.$m['box']['note'].")\r\n\r\n" : '').$m['after']."\r\n".($m['url'] !== '' ? "\r\n".$m['btn'].': '.$m['url']."\r\n" : '')."\r\n".$m['signoff']."\r\n";

@@ -505,7 +505,7 @@ function bm_build($d) {
 
 	$label_css = $font.'font-size:12px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;color:#6b5330;';
 	$btn = function ($url, $label) use ($h, $font) {
-		return '<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center" style="border:2px solid #8a6d3b;border-radius:6px;">'
+		return '<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center" style="border:2px solid #8a6d3b;border-radius:8px;">'
 			.'<a href="'.$h($url).'" style="'.$font.'display:block;padding:12px 10px;font-size:15px;font-weight:bold;line-height:1.2;color:#6b5330;text-decoration:none;">'.$h($label).'</a></td></tr></table>';
 	};
 	$menu_html = '';
@@ -552,7 +552,7 @@ function bm_build($d) {
 		.bm_mail_logo_row($brand, '28px 32px 4px')
 		.'<tr><td style="font-family:Georgia,\'Times New Roman\',serif;padding:0 32px 8px;font-size:26px;line-height:1.25;color:#1c1a18;">'.$h($head).'</td></tr>'
 		.'<tr><td style="'.$font.'padding:12px 32px 4px;font-size:16px;line-height:1.6;color:#333333;">'.$h($greeting).'<br><br>'.$h($intro).'</td></tr>'
-		.'<tr><td style="padding:12px 32px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="'.($declined ? 'border-top:1px solid #e6e0d2;border-bottom:1px solid #e6e0d2;' : 'background-color:#faf8f3;border:1px solid #e6e0d2;border-radius:6px;').'"><tr><td style="padding:12px 18px;"><table role="presentation" cellpadding="0" cellspacing="0">'.$row_html.'</table></td></tr></table></td></tr>'
+		.'<tr><td style="padding:12px 32px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="'.($declined ? 'border-top:1px solid #e6e0d2;border-bottom:1px solid #e6e0d2;' : 'background-color:#faf8f3;border:1px solid #e6e0d2;border-radius:8px;').'"><tr><td style="padding:12px 18px;"><table role="presentation" cellpadding="0" cellspacing="0">'.$row_html.'</table></td></tr></table></td></tr>'
 		.($cancel_t !== '' ? '<tr><td style="'.$font.'padding:8px 32px 4px;font-size:16px;line-height:1.6;color:#333333;">'.$h($cancel_t).'<br><a href="'.$h($cancel).'" style="color:#8a6d3b;font-weight:bold;">'.$h($cancel_l).'</a></td></tr>' : '')
 		.$menu_html
 		.$info_html
@@ -638,8 +638,8 @@ function bm_build($d) {
 
 	$primary_url = $pending ? $request_url : $backend_url;
 	$btn = function ($url, $label, $primary) use ($h, $font) {
-		return '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;"><tr><td align="center" style="border-radius:6px;background-color:'.($primary ? '#8a6d3b' : '#ffffff').';'.($primary ? '' : 'border:2px solid #8a6d3b;').'">'
-			.'<a href="'.$h($url).'" style="'.$font.'display:inline-block;padding:14px 26px;font-size:16px;font-weight:bold;line-height:1.2;color:'.($primary ? '#ffffff' : '#6b5330').';text-decoration:none;border-radius:6px;">'.$h($label).'</a></td></tr></table>';
+		return '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;"><tr><td align="center" style="border-radius:8px;background-color:'.($primary ? '#8a6d3b' : '#ffffff').';'.($primary ? '' : 'border:2px solid #8a6d3b;').'">'
+			.'<a href="'.$h($url).'" style="'.$font.'display:inline-block;padding:14px 26px;font-size:16px;font-weight:bold;line-height:1.2;color:'.($primary ? '#ffffff' : '#6b5330').';text-decoration:none;border-radius:8px;">'.$h($label).'</a></td></tr></table>';
 	};
 	$fact = function ($label, $value) use ($h, $font) {
 		return '<td valign="top" style="padding:0 20px 0 0;"><div style="'.$font.'font-size:11px;font-weight:bold;letter-spacing:.1em;text-transform:uppercase;color:#6e685c;">'.$h($label).'</div>'
@@ -657,7 +657,7 @@ function bm_build($d) {
 		.$detail($L['nr'], '<span style="font-weight:bold;letter-spacing:.04em;">'.$h($number).'</span>')
 		.$detail($L['source'], $h($online ? $L['online'] : $L['backend'].($booker !== '' ? ' ('.$L['by'].' '.$booker.')' : '')));
 	$note_html = $notes !== ''
-		? '<tr><td style="padding:4px 32px 12px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#fff8e6;border:1px solid #ecd9a6;border-radius:6px;"><tr><td style="'.$font.'padding:12px 16px;font-size:15px;line-height:1.55;color:#333333;"><strong style="display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8a6d3b;padding-bottom:3px;">'.$h($L['note']).'</strong>'.nl2br($h($notes)).'</td></tr></table></td></tr>'
+		? '<tr><td style="padding:4px 32px 12px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#fff8e6;border:1px solid #ecd9a6;border-radius:8px;"><tr><td style="'.$font.'padding:12px 16px;font-size:15px;line-height:1.55;color:#333333;"><strong style="display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8a6d3b;padding-bottom:3px;">'.$h($L['note']).'</strong>'.nl2br($h($notes)).'</td></tr></table></td></tr>'
 		: '';
 	$badge_bg = ($pending || $wait) ? '#fbe9c0' : '#e4efe1';
 	$badge_fg = ($pending || $wait) ? '#6b4a00' : '#2c5a2a';
@@ -666,7 +666,7 @@ function bm_build($d) {
 		.'<div style="display:none;max-height:0;overflow:hidden;opacity:0;">'.$h($name.', '.$pax.' - '.$date_txt.', '.$time_txt).'</div>'
 		.'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ea;"><tr><td align="center" style="padding:24px 12px;">'
 		.'<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background-color:#ffffff;border:1px solid #e6e0d2;">'
-		.'<tr><td style="'.$font.'padding:26px 32px 0;"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:'.$badge_bg.';color:'.$badge_fg.';font-size:12px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;">'.$h($pending ? $L['badge_req'] : ($wait ? $L['badge_wait'] : $L['badge_new'])).'</span>'
+		.'<tr><td style="'.$font.'padding:26px 32px 0;"><span style="display:inline-block;padding:5px 12px;border-radius:8px;background-color:'.$badge_bg.';color:'.$badge_fg.';font-size:12px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;">'.$h($pending ? $L['badge_req'] : ($wait ? $L['badge_wait'] : $L['badge_new'])).'</span>'
 		.bm_mail_logo_inline($brand).'</td></tr>'
 		.'<tr><td style="font-family:Georgia,\'Times New Roman\',serif;padding:12px 32px 6px;font-size:26px;line-height:1.25;color:#1c1a18;">'.$h($pending ? $L['head_req'] : ($wait ? $L['head_wait'] : $L['head_new'])).'</td></tr>'
 		.'<tr><td style="padding:10px 32px 16px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>'.$fact($L['date'], $date_txt).$fact($L['time'], $time_txt).$fact($L['pax'], (string)$pax).'</tr></table></td></tr>'

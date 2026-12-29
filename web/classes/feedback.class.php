@@ -298,7 +298,7 @@ function fb_mail_build($ctx) {
 		.'<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background-color:#ffffff;border:1px solid #e6e0d2;">'
 		.bm_mail_logo_row($brand, '28px 32px 4px')
 		.'<tr><td style="'.$font.'padding:16px 32px 4px;font-size:16px;line-height:1.6;color:#333333;">'.$h($greeting).'<br><br>'.$h($intro).'</td></tr>'
-		.'<tr><td style="padding:20px 32px;"><a href="'.$h($url).'" style="display:inline-block;background-color:#c9a259;color:#1a1408;font-weight:bold;text-decoration:none;padding:14px 28px;border-radius:999px;'.$font.'font-size:16px;">'.$h($cta).'</a></td></tr>'
+		.'<tr><td style="padding:20px 32px;"><a href="'.$h($url).'" style="display:inline-block;background-color:#c9a259;color:#1a1408;font-weight:bold;text-decoration:none;padding:14px 28px;border-radius:8px;'.$font.'font-size:16px;">'.$h($cta).'</a></td></tr>'
 		.'<tr><td style="'.$font.'padding:0 32px 20px;font-size:13px;color:#6e685c;">'.$h($note).'</td></tr>'
 		.'<tr><td style="'.$font.'padding:0 32px 28px;font-size:16px;line-height:1.6;color:#333333;">'.$h($closing).'<br>'.$h($sign).'</td></tr>'
 		.'<tr><td style="'.$font.'padding:16px 32px 24px;border-top:1px solid #e6e0d2;font-size:12px;line-height:1.6;color:#6e685c;"><strong>'.$h($legal_h).'</strong><br>'.$legal_html

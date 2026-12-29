@@ -29,3 +29,6 @@
 .stp-ticket small { display: block; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
 .stp-ticket b { font-family: var(--font-display); font-weight: 400; font-size: 28px; color: var(--gold-strong); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .shop-shell .stp-hint { margin-top: 12px; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+
+/* the same corners as the order page */
+.stp-ticket { border-radius: 8px; }

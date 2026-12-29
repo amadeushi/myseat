@@ -2341,3 +2341,14 @@ button.offer-chip:focus-visible { outline: 2px solid var(--gold); outline-offset
 .done-foot { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border-soft); text-align: center; }
 .done-foot .guest-text { max-width: none; margin: 0 auto 10px; }
 .done-sign { margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; color: var(--text); }
+
+/* Booking widget, confirmation and cancel pages: the same type and corners as the order pages. */
+.booking-shell { --radius: 8px; --font-body: 'Source Sans 3', 'Raleway', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.booking-shell :is(.lang-picker, .lang-picker a, .guest-btn, .guest-danger, .guest-fold summary, .submit-button, .confirm-secondary, button, input, select, textarea) { border-radius: 8px; }
+.booking-shell :is(.confirm-card, .guest-facts, .guest-info) { border-radius: 8px; }
+.booking-shell summary { border-radius: 8px; }
+.booking-shell :is(.lang-picker a, .wizard-next, .wizard-back, .btn_pax, .timeslot label, .contact-item, .back-link) { border-radius: 8px; }
+.booking-shell .booking-main, .booking-shell .booking-aside { border-radius: 8px; }
+.booking-shell .booking-expired { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 15px; line-height: 1.45; }
+#ui-datepicker-div { border-radius: 8px; font-family: 'Source Sans 3', 'Raleway', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+#ui-datepicker-div :is(table, th, td, a, span, div) { font-family: inherit; }

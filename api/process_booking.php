@@ -1,5 +1,17 @@
 <?php session_start();
 
+// The widget keeps the outlet and the form token in the session. If that is gone (the page was open longer than the session lives,
+// the phone dropped the cookie) or this address is opened without a form, start again at the widget instead of failing with a server error.
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || empty($_SESSION['barrier'])) {
+	$back = array();
+	if (!empty($_POST['reservation_outlet_id'])) { $back['outletID'] = (int)$_POST['reservation_outlet_id']; }
+	if (isset($_POST['dbdate']) && is_string($_POST['dbdate']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['dbdate'])) { $back['selectedDate'] = $_POST['dbdate']; }
+	if (!empty($_POST['reservation_pax'])) { $back['pax'] = max(1, min(500, (int)$_POST['reservation_pax'])); }
+	if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') { $back['abgelaufen'] = 1; }
+	header('Location: reserve.php'.($back ? '?'.http_build_query($back) : ''), true, 303);
+	exit;
+}
+
 // reset single outlet indicator
 $_SESSION['single_outlet'] = 'OFF';
 

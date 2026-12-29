@@ -82,12 +82,12 @@ function shop_notify_order($o, $guest = true, $restaurant = true) {
 			.bm_mail_logo_row($brand)
 			.'<tr><td style="padding:22px 32px 6px;"><div style="font-family:Georgia,\'Times New Roman\',serif;font-size:28px;color:#1c1a18;">Danke'.($first !== '' ? ', '.$h($first) : '').'!</div>'
 			.'<div style="'.$font.'font-size:15px;color:#555;line-height:1.6;padding-top:8px;">'.$h($lead).'</div></td></tr>'
-			.($clock !== '' ? '<tr><td style="padding:14px 32px 4px;"><div style="background:#f8f2e4;border:1px solid #e6d9b8;border-radius:10px;padding:14px 18px;"><div style="'.$font.'font-size:13px;color:#7a6a45;">'.$h($timeLabel).'</div>'
+			.($clock !== '' ? '<tr><td style="padding:14px 32px 4px;"><div style="background:#f8f2e4;border:1px solid #e6d9b8;border-radius:8px;padding:14px 18px;"><div style="'.$font.'font-size:13px;color:#7a6a45;">'.$h($timeLabel).'</div>'
 				.'<div style="font-family:Georgia,\'Times New Roman\',serif;font-size:40px;line-height:1.1;color:#6b5330;">'.$h($clock).' <span style="'.$font.'font-size:15px;color:#7a6a45;">Uhr</span></div></div></td></tr>' : '')
 			.'<tr><td style="padding:10px 32px 0;"><div style="'.$font.'font-size:13px;color:#6e6e6e;text-transform:uppercase;letter-spacing:.06em;">'.($delivery ? 'Lieferung an' : 'Abholung').'</div><div style="'.$font.'font-size:15px;color:#1c1a18;line-height:1.5;padding-top:2px;">'.$h($where).'</div></td></tr>'
 			.'<tr><td style="padding:16px 32px 4px;"><div style="'.$font.'font-size:13px;color:#6e6e6e;text-transform:uppercase;letter-spacing:.06em;padding-bottom:4px;">Deine Bestellung '.$h($o['number']).'</div>'
 			.'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'.$rows.$sums.'</table><div style="'.$font.'font-size:14px;color:#1c1a18;padding-top:12px;">'.$h($payLine).'</div></td></tr>'
-			.($link !== '' ? '<tr><td style="padding:16px 32px 6px;"><a href="'.$h($link).'" style="'.$font.'display:inline-block;padding:13px 24px;background:#8a6d3b;border-radius:6px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Bestellung verfolgen</a></td></tr>' : '')
+			.($link !== '' ? '<tr><td style="padding:16px 32px 6px;"><a href="'.$h($link).'" style="'.$font.'display:inline-block;padding:13px 24px;background:#8a6d3b;border-radius:8px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Bestellung verfolgen</a></td></tr>' : '')
 			.'<tr><td style="padding:14px 32px 30px;">'.bm_mail_with_zeus('<div style="'.$font.'font-size:14px;color:#555;line-height:1.6;">Stimmt etwas nicht? Ruf uns kurz an'.($phone !== '' ? ': <a href="tel:'.$h(preg_replace('/\s+/', '', $phone)).'" style="color:#6b5330;">'.$h($phone).'</a>' : '').'.<br>Guten Appetit, Hamun und Zeus</div>').'</td></tr>'
 			.$footer_html
 			.'</table></td></tr></table></body></html>';

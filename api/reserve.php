@@ -83,6 +83,13 @@ $_SESSION['resID'] = 0;
 		$_SESSION['single_outlet'] = 'OFF';
 	}
 
+// Without a session and without an outlet in the address (the page was open for a long time, the phone reloads the tab, a link
+// with only a date) the widget used to show an error page. Take the first restaurant that offers online booking instead.
+	if (!isset($_GET['outletID']) && empty($_GET['propertyID']) && empty($_SESSION['outletID'])) {
+		$fallback = (int)getResult(query("SELECT outlet_id FROM `$dbTables->outlets` WHERE `webform` = '1' AND (`saison_year` = 0 OR `saison_year` = YEAR(NOW())) ORDER BY `property_id`, `outlet_name` DESC LIMIT 1"));
+		if ($fallback > 0) { $_GET['outletID'] = $fallback; }
+	}
+
 // outlet ID
 	if (isset($_GET['outletID'])) {
 		$_SESSION['outletID'] = (int)$_GET['outletID'];
@@ -335,6 +342,12 @@ if($check_web_outlet==1){
 		<?php language_navigation($lang);?>
 		<h1 class="booking-title"><?php echo brand_logo_html($page_title, 'brand-logo brand-logo-title'); ?></h1>
 		<p class="booking-subtitle"><?php echo bt('subtitle'); ?></p>
+
+		<?php if (isset($_GET['abgelaufen'])): ?>
+		<p class="booking-expired" role="alert"><?php echo substr($_SESSION['lang'], 0, 2) === 'de'
+			? '<strong>Die Seite war abgelaufen.</strong> Hast du schon eine Bestätigung per E-Mail bekommen, ist dein Tisch reserviert. Wenn nicht, prüfe deine Angaben und sende sie noch einmal ab. Kommt dieser Hinweis wieder, ruf uns bitte an.'
+			: '<strong>This page had expired.</strong> If you already got a confirmation email, your table is booked. If not, please check your details and send them again. If this notice comes back, please call us.'; ?></p>
+		<?php endif; ?>
 
 		<form action="process_booking.php" method="post" name="contactForm" id="contactForm">
 			<?php if ($num_outlets > 1): ?>
@@ -692,10 +705,21 @@ if($check_web_outlet==1){
 		// otherwise always land back on step 1 with every field emptied
 		var WIZARD_STATE_KEY = "myseat_wizard_state";
 
-		$(".lang-picker a").on("click", function() {
+		// keep the session alive while the page is open (it lives only some minutes on the server)
+		function keepSession() { $.ajax({ url: "keepalive.php", cache: false }); }
+		setInterval(keepSession, 5 * 60 * 1000);
+		document.addEventListener("visibilitychange", function() { if (!document.hidden) { keepSession(); } });
+
+		// the same entries are kept when sending, under their own name: only read back if the session had expired
+		var WIZARD_SENT_KEY = WIZARD_STATE_KEY + "_sent";
+		$("#contactForm").on("submit", function() { saveWizardState(WIZARD_SENT_KEY); });
+
+		$(".lang-picker a").on("click", function() { saveWizardState(WIZARD_STATE_KEY); });
+
+		function saveWizardState(key) {
 			try {
 				var $checkedTime = $("input[name='reservation_time']:checked");
-				sessionStorage.setItem(WIZARD_STATE_KEY, JSON.stringify({
+				sessionStorage.setItem(key, JSON.stringify({
 					step: $(".wizard-step:not(.wizard-step-hidden)").data("step") || 1,
 					time: $checkedTime.length ? $checkedTime.val() : "",
 					notes: $("#reservation_notes").val(),
@@ -708,13 +732,15 @@ if($check_web_outlet==1){
 				// sessionStorage unavailable (e.g. private browsing) - the
 				// language switch still works, it just restarts the wizard
 			}
-		});
+		}
 
 		function restoreWizardState() {
 			var saved;
 			try {
 				saved = sessionStorage.getItem(WIZARD_STATE_KEY);
+				if (!saved && /[?&]abgelaufen=1/.test(window.location.search)) { saved = sessionStorage.getItem(WIZARD_SENT_KEY); }
 				sessionStorage.removeItem(WIZARD_STATE_KEY);
+				sessionStorage.removeItem(WIZARD_SENT_KEY);
 			} catch (e) {
 				return;
 			}

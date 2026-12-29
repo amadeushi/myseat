@@ -112,3 +112,8 @@
 	.cg-card.is-up .cg-face { opacity: 1; }
 	.cg-card.is-up .cg-back { opacity: 0; }
 }
+
+/* the same corners as the order page; wheel, stamps and dots stay round */
+.cg-back, .cg-face, .cg-scratch { border-radius: 8px; }
+.cg-card::after { border-radius: 9px; }
+.cg-back::after { border-radius: 5px; }
